@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QPR · Prode</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--bg:#0a1020;--c:#121b30;--c2:#18233d;--bd:#22304f;--t:#eef2fa;--m:#8b98b5;--bl:#2f7be0;--g:#22c55e;--y:#f5b301;--r:#ef4444}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 500px at 50% -120px,#12306a 0,var(--bg) 70%) no-repeat var(--bg);color:var(--t);font:15px/1.35 system-ui,sans-serif;min-height:100vh}
+.w{max-width:760px;margin:auto;padding:14px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+header h1{font-size:19px;margin:0;letter-spacing:.5px}
+header small{color:var(--m);display:block;font-size:12px}
+.lg{width:46px;height:46px;border-radius:50%;background:#fff;padding:3px;display:grid;place-items:center;flex:none;overflow:hidden}
+.lg img{width:100%;height:100%;object-fit:contain}
+.lg.rv{background:var(--c2);font-weight:800;font-size:22px;border:2px solid var(--bd);padding:0}
+.card{background:var(--c);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--m);margin:0 0 10px;font-weight:700}
+.hero{display:flex;align-items:center;justify-content:space-around;text-align:center;background:linear-gradient(135deg,#143a7a,#0f2247);border-color:#244a8f}
+.hero .tm{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;font-weight:700}
+.hero .lg{width:64px;height:64px}
+.big{font-size:44px;font-weight:800;letter-spacing:2px;line-height:1}
+.vs small{display:block;margin-top:8px;color:#b9c8e8;font-size:12px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+button{font:inherit;color:var(--t);background:var(--c2);border:1px solid var(--bd);border-radius:10px;padding:7px 12px;cursor:pointer}
+.tabs button{flex:none;min-width:84px;display:flex;flex-direction:column;align-items:center;border-bottom:3px solid var(--bd)}
+.tabs b{font-size:12px;color:var(--m);font-weight:600}
+.tabs button.on{border-color:var(--bl);background:#173a78}
+.tabs button.g{border-bottom-color:var(--g)}.tabs button.e{border-bottom-color:var(--y)}.tabs button.p{border-bottom-color:var(--r)}
+.row{display:grid;grid-template-columns:24px 16px 1fr 34px 34px 46px;gap:6px;align-items:center;padding:10px 8px;border-radius:10px;background:var(--c2);margin-bottom:6px;position:relative}
+.row.hd{background:none;color:var(--m);font-size:11px;text-transform:uppercase;padding-block:0}
+.row.top{background:linear-gradient(90deg,#173a78,var(--c2))}
+.row span:nth-child(n+4){text-align:center}.row b{font-size:17px;text-align:center}
+.up{color:var(--g);font-size:11px;font-style:normal}.dn{color:var(--r);font-size:11px;font-style:normal}.eq{color:var(--m);font-style:normal}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pl{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:10px}
+.mh>span:first-child{flex:1}.mh>span:last-child{flex:1;text-align:right}
+.sc{background:var(--bg);border-radius:10px;padding:4px 14px;font-size:22px;min-width:84px;text-align:center}
+.pg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pc{background:var(--c2);border-radius:10px;padding:6px 3px;text-align:center;font-size:12px;color:var(--m);border-top:2px solid var(--bl)}
+.pc.v{border-top-color:#e8833a}
+.pc b{display:block;color:var(--t);font-size:16px;margin:3px 0}
+.bd{display:inline-block;min-width:22px;border-radius:99px;font-weight:800;font-size:12px;padding:1px 7px;color:#000}
+.bd3{background:var(--g)}.bd1{background:var(--y)}.bd0{background:var(--r);color:#fff}
+input.n{width:30px;padding:4px 0;text-align:center;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--t);font:inherit}
+input.t{border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--t);padding:6px;font:inherit;width:110px;max-width:100%}
+.f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.f label{color:var(--m);font-size:12px;width:50px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--m);font-size:12px}
+.nav{display:flex;gap:8px;margin-bottom:12px}.nav button{flex:1;font-weight:700}.nav button.on{background:#173a78;border-color:var(--bl)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.tile{background:var(--c2);border-radius:10px;padding:10px 4px;text-align:center;font-size:12px;color:var(--m)}
+.tile b{display:block;font-size:22px;color:var(--t)}
+.bars{display:flex;gap:6px;align-items:flex-end;margin-bottom:14px}
+.bars div{flex:1;text-align:center;font-size:11px;color:var(--m)}
+.bars i{display:block;background:var(--bl);border-radius:5px 5px 0 0;min-height:2px;margin-bottom:3px}
+.row.s{grid-template-columns:1fr 40px 36px 36px 48px}
+.cl{font-size:11px;color:var(--y);margin-left:6px}
+.w{padding-bottom:80px}
+#fab{position:fixed;right:14px;bottom:14px;z-index:9;border-radius:99px;padding:11px 18px;font-weight:700;box-shadow:0 4px 14px #0008;background:#173a78;border-color:var(--bl)}
+#fab.on{background:var(--y);color:#000;border-color:var(--y)}
+</style></head>
+<body><div class="w">
+<header><div class="lg"><img src="logo.png" alt="QPR"></div><div><h1>QPR · PRODE</h1><small id="modo"></small></div></header>
+<div id="app"></div></div>
+<button id="fab" data-a="tog"></button>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// Pegá acá los datos de tu proyecto de Supabase (Project Settings > API)
+const CFG = { url: 'https://rpyzpayckrmiecklsbgk.supabase.co', key: 'sb_publishable_cP7uDQa8enbWpppDEmCX6w__44h6mP-' };
+
+let S, fi = 0, vista = 'res', sj = 0, sb = null, canEdit = false, tm, estado = '', errCarga = false;
+const wantAdmin = location.hash === '#admin';
+const J = [0,1,2,3,4,5,6,7];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ok = x => x !== null && x !== undefined && x !== '' && !isNaN(x);
+const nf = n => ({nombre:'Fecha '+n, rival:'Rival', jug:['Rival 1','Rival 2','Rival 3','Rival 4'], partidos:[], cerrada:false});
+function norm(d){ d = d && d.fechas ? d : {}; d.qpr = d.qpr || ['Ivon','Bolso','Ivanmoon','Tomoide']; if(!d.fechas || !d.fechas.length) d.fechas = [nf(1)]; return d; }
+
+function pts(r, p){
+  if(!r || !p || ![r[0],r[1],p[0],p[1]].every(ok)) return null;
+  r = r.map(Number); p = p.map(Number);
+  if(r[0]===p[0] && r[1]===p[1]) return 3;
+  return Math.sign(r[0]-r[1]) === Math.sign(p[0]-p[1]) ? 1 : 0;
+}
+function ftot(F){
+  const t = Array(8).fill(0); let has = false;
+  F.partidos.forEach(m => J.forEach(j => { const x = pts(m.r, m.p[j]); if(x!==null){ t[j]+=x; has = true; } }));
+  return {t, has, A:t[0]+t[1]+t[2]+t[3], B:t[4]+t[5]+t[6]+t[7]};
+}
+function stats(skip){
+  const q = S.qpr.map(() => ({pts:0,ex:0,ac:0,pj:0}));
+  S.fechas.forEach((F,k) => F.partidos.forEach((m,i) => {
+    if(skip && skip[0]===k && skip[1]===i) return;
+    for(let j=0;j<4;j++){ const x = pts(m.r, m.p[j]); if(x!==null){ q[j].pts+=x; q[j].pj++; if(x===3) q[j].ex++; else if(x===1) q[j].ac++; } }
+  }));
+  return q;
+}
+const rank = q => q.map((s,j) => ({...s,j})).sort((a,b) => b.pts-a.pts || b.ex-a.ex || a.j-b.j);
+function lastM(){ let L = null; S.fechas.forEach((F,k) => F.partidos.forEach((m,i) => { if(J.some(j => pts(m.r, m.p[j])!==null)) L = [k,i]; })); return L; }
+
+const ni = (t,m,j,s,v) => `<input class="n" type="number" min="0" inputmode="numeric" data-t="${t}" data-m="${m}" data-j="${j}" data-s="${s}" data-k="${t}-${m}-${j}-${s}" value="${ok(v)?v:''}">`;
+const ti = (t,j,v,m) => `<input class="t" data-t="${t}" data-j="${j}" data-m="${m??''}" value="${esc(v)}">`;
+
+function pstat(j){
+  const o = {pts:0,pj:0,ex:0,ac:0,fa:0,mejR:0,fe:[]}; let run = 0;
+  S.fechas.forEach(F => { const f = {n:F.nombre, rv:F.rival, p:0, ce:F.cerrada};
+    F.partidos.forEach(m => { const x = pts(m.r, m.p[j]); if(x===null) return;
+      o.pts+=x; o.pj++; f.p+=x; if(x===3) o.ex++; else if(x===1) o.ac++; else o.fa++;
+      if(x>0){ run++; o.mejR = Math.max(o.mejR, run); } else run = 0; });
+    o.fe.push(f); });
+  o.rach = run; o.efe = o.pj ? Math.round(o.pts/(3*o.pj)*100) : 0; o.prom = o.pj ? (o.pts/o.pj).toFixed(1) : '0.0';
+  return o;
+}
+function statsHtml(){
+  const A = S.qpr.map((_,j) => pstat(j)), R = rank(stats()), s = A[sj], pos = R.findIndex(r => r.j===sj)+1;
+  const mx = Math.max(1, ...s.fe.map(f => f.p));
+  let h = `<div class="tabs">` + S.qpr.map((n,j) => `<button data-sj="${j}" class="${j===sj?'on':''}">${esc(n)}<b>${A[j].pts} pts</b></button>`).join('') + `</div>`;
+  h += `<div class="card"><h2>${esc(S.qpr[sj])} · puesto ${pos} de ${S.qpr.length}</h2><div class="tiles">` +
+    [[s.pts,'Puntos'],[s.pj,'Partidos'],[s.efe+'%','Efectividad'],[s.ex,'Exactos'],[s.ac,'Aciertos'],[s.fa,'Fallos'],[s.prom,'Pts por partido'],[s.rach,'Racha actual'],[s.mejR,'Mejor racha']].map(([v,l]) => `<div class="tile"><b>${v}</b>${l}</div>`).join('') + `</div>` +
+    `<h2>Puntos por fecha</h2><div class="bars">` + s.fe.map((f,i) => `<div><i style="height:${Math.round(f.p/mx*70)}px"></i>${f.p}<br>F${i+1}</div>`).join('') + `</div>` +
+    `<h2>Detalle por fecha</h2>` + s.fe.map(f => `<div class="pl"><span>${esc(f.n)} · vs ${esc(f.rv)}${f.ce?'<span class="cl">cerrada</span>':''}</span><b>${f.p} pts</b></div>`).join('') + `</div>`;
+  h += `<div class="card"><h2>Comparativa del grupo</h2><div class="row s hd"><span>Jugador</span><span>Pts</span><span>Ex</span><span>Ac</span><span>Efec.</span></div>` +
+    R.map(r => { const a = A[r.j]; return `<div class="row s"><span>${esc(S.qpr[r.j])}</span><b>${a.pts}</b><span>${a.ex}</span><span>${a.ac}</span><span>${a.efe}%</span></div>`; }).join('') +
+    `<div class="mut">Efec. = puntos conseguidos sobre el máximo posible (3 por partido)</div></div>`;
+  return h;
+}
+function render(){
+  $('fab').textContent = canEdit ? 'Salir de admin' : '✏️ Admin'; $('fab').className = canEdit ? 'on' : '';
+  const old = {}; document.querySelectorAll('[data-row]').forEach(e => old[e.dataset.row] = e.getBoundingClientRect().top);
+  const ak = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  if(fi >= S.fechas.length) fi = S.fechas.length-1;
+  const F = S.fechas[fi], N = [...S.qpr, ...F.jug], T = ftot(F);
+  const L = lastM(), R = rank(stats()), P = L ? rank(stats(L)) : R, prev = {};
+  P.forEach((s,i) => prev[s.j] = i);
+  let G=0,E=0,Pe=0; S.fechas.forEach(f => { const t = ftot(f); if(!t.has) return; t.A>t.B ? G++ : t.A<t.B ? Pe++ : E++; });
+  let h = '';
+
+  const ed = canEdit && !F.cerrada;
+  h += `<div class="nav"><button data-v="res" class="${vista==='res'?'on':''}">Resultados</button><button data-v="stats" class="${vista==='stats'?'on':''}">Stats</button></div>`;
+  if(vista === 'stats'){ $('app').innerHTML = h + statsHtml(); return; }
+  if(canEdit) h += `<div class="card"><h2>Panel admin${F.cerrada?' · fecha cerrada':''}</h2>` + (F.cerrada ? '' : `
+    <div class="f"><label>Fecha</label>${ti('fn',0,F.nombre)}<label>Rival</label>${ti('rv',0,F.rival)}</div>
+    <div class="f"><label>Rivales</label>${F.jug.map((n,j)=>ti('rj',j,n)).join('')}</div>
+    <div class="f"><label>QPR</label>${S.qpr.map((n,j)=>ti('q',j,n)).join('')}</div>`) +
+    `<div class="bar"><button data-a="nf">+ Fecha</button>${F.cerrada ? '<button data-a="ab">Reabrir fecha</button>' : '<button data-a="np">+ Partido</button><button data-a="ce">Cerrar fecha</button><button data-a="df">Borrar fecha</button>'}<button data-a="bk">Copia de seguridad</button><button data-a="out">Salir</button><span class="mut">${estado}</span></div></div>`;
+
+  h += `<div class="card hero"><div class="tm"><div class="lg"><img src="logo.png"></div>QPR</div>
+    <div class="vs"><div class="big">${T.A}<span style="opacity:.5"> : </span>${T.B}</div><small>${esc(F.nombre)}${F.cerrada?' 🔒':''} · ${!T.has?'Sin resultados todavía':T.A>T.B?'Gana QPR':T.A<T.B?'Gana '+esc(F.rival):'Empate'}</small></div>
+    <div class="tm"><div class="lg rv">${esc(F.rival.slice(0,1).toUpperCase())}</div>${esc(F.rival)}</div></div>`;
+
+  h += `<div class="tabs">` + S.fechas.map((f,i) => { const t = ftot(f); return `<button data-f="${i}" class="${i===fi?'on ':''}${!t.has?'':t.A>t.B?'g':t.A<t.B?'p':'e'}">${esc(f.nombre)}<b>${t.has?t.A+' - '+t.B:'·'}</b></button>`; }).join('') + `</div>`;
+
+  h += `<div class="card"><h2>Tabla QPR · fechas ${G}G ${E}E ${Pe}P</h2><div class="row hd"><span>#</span><span></span><span>Jugador</span><span>Ex</span><span>Ac</span><span>Pts</span></div>` +
+    R.map((s,i) => { const d = prev[s.j]-i; const ar = d>0?'<i class="up">▲</i>':d<0?'<i class="dn">▼</i>':'<i class="eq">•</i>';
+      return `<div class="row${i===0?' top':''}" data-row="${esc(S.qpr[s.j])}"><span>${i+1}</span>${ar}<span>${esc(S.qpr[s.j])}</span><span>${s.ex}</span><span>${s.ac}</span><b>${s.pts}</b></div>`; }).join('') +
+    `<div class="mut">Ex = resultados exactos (3 pts) · Ac = acertó ganador o empate (1 pt)</div></div>`;
+
+  const col = (idx, title) => `<div><h2>${esc(title)}</h2>` + idx.map(j => [N[j], T.t[j]]).sort((a,b) => b[1]-a[1]).map(([n,p]) => `<div class="pl"><span>${esc(n)}</span><b>${p}</b></div>`).join('') + `</div>`;
+  h += `<div class="card"><h2>Puntos de la fecha</h2><div class="two">${col([0,1,2,3],'QPR')}${col([4,5,6,7],F.rival)}</div></div>`;
+
+  if(!F.partidos.length) h += `<div class="card mut">Todavía no hay partidos en esta fecha.</div>`;
+  h += F.partidos.map((m,i) => {
+    const sc = ed ? `${ni('r',i,0,0,m.r[0])}<span>-</span>${ni('r',i,0,1,m.r[1])}` : (ok(m.r[0])&&ok(m.r[1]) ? `${m.r[0]} - ${m.r[1]}` : 'vs');
+    const hd = ed ? `${ti('l',0,m.l,i)}<span class="sc">${sc}</span>${ti('v',0,m.v,i)}` : `<span>${esc(m.l)}</span><span class="sc">${sc}</span><span>${esc(m.v)}</span>`;
+    const cells = J.map(j => { const p = m.p[j] || [null,null], x = pts(m.r, p);
+      return `<div class="pc ${j<4?'q':'v'}">${esc(N[j])}` + (ed ? `<div>${ni('p',i,j,0,p[0])}-${ni('p',i,j,1,p[1])}</div>` : `<b>${ok(p[0])&&ok(p[1])?p[0]+'-'+p[1]:'·'}</b>`) + (x===null?'':`<span class="bd bd${x}">${x}</span>`) + `</div>`; }).join('');
+    return `<div class="card"><div class="mh">${hd}</div><div class="pg">${cells}</div>${ed?`<div class="bar" style="margin-top:8px"><button data-a="dm" data-m="${i}">Borrar partido</button></div>`:''}</div>`;
+  }).join('');
+
+  $('app').innerHTML = h;
+  $('modo').textContent = sb ? (canEdit ? 'Modo admin' : 'Resultados en vivo') : 'Modo prueba: los datos quedan solo en este navegador';
+  if(ak){ const el = document.querySelector(`[data-k="${ak}"]`); if(el) el.focus(); }
+  document.querySelectorAll('[data-row]').forEach(el => {
+    const o = old[el.dataset.row]; if(o === undefined) return;
+    const dy = o - el.getBoundingClientRect().top;
+    if(dy){ el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = 'transform .6s cubic-bezier(.2,.8,.2,1)'; el.style.transform = ''; })); }
+  });
+}
+
+async function cargar(){
+  if(sb){
+    const {data, error} = await sb.from('prode').select('data').eq('id',1).maybeSingle();
+    if(error){ errCarga = true; S = S || norm(null); return; }
+    errCarga = false; S = norm(data && data.data);
+  } else { try{ S = norm(JSON.parse(localStorage.getItem('prode'))); }catch(e){ S = norm(null); } }
+}
+function save(){
+  if(errCarga){ estado = 'No se pudo leer la base: no se guarda'; return; }
+  clearTimeout(tm);
+  tm = setTimeout(async () => {
+    if(sb){ const {error} = await sb.from('prode').upsert({id:1, data:S, updated_at:new Date().toISOString()}); estado = error ? 'Error al guardar' : 'Guardado ✓'; }
+    else { try{ localStorage.setItem('prode', JSON.stringify(S)); estado = 'Guardado ✓'; }catch(e){} }
+    const el = document.querySelector('.bar .mut'); if(el) el.textContent = estado;
+  }, 500);
+}
+
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset; if(!canEdit || t.type !== 'number') return;
+  const m = S.fechas[fi].partidos[d.m], v = t.value === '' ? null : +t.value;
+  if(d.t === 'r') m.r[d.s] = v; else { m.p[d.j] = m.p[d.j] || [null,null]; m.p[d.j][d.s] = v; }
+  save(); render();
+});
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset; if(!canEdit || !d.t || t.type === 'number') return;
+  const F = S.fechas[fi], v = t.value;
+  if(d.t==='fn') F.nombre = v; if(d.t==='rv') F.rival = v; if(d.t==='rj') F.jug[d.j] = v; if(d.t==='q') S.qpr[d.j] = v;
+  if(d.t==='l') F.partidos[d.m].l = v; if(d.t==='v') F.partidos[d.m].v = v;
+  save(); render();
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b) return; const d = b.dataset;
+  if(d.f !== undefined){ fi = +d.f; render(); return; }
+  if(d.v){ vista = d.v; render(); return; }
+  if(d.sj !== undefined){ sj = +d.sj; render(); return; }
+  if(d.a === 'tog'){ canEdit = !canEdit; render(); return; }
+  if(!canEdit) return;
+  if(d.a === 'out'){ canEdit = false; render(); return; }
+  if(d.a === 'bk'){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); a.download = 'qpr-prode.json'; a.click(); return; }
+  if(d.a === 'nf'){ S.fechas.push(nf(S.fechas.length+1)); fi = S.fechas.length-1; }
+  if(d.a === 'ce' && confirm('¿Cerrar la fecha? Queda guardada y bloqueada, y la podés reabrir cuando quieras.')) S.fechas[fi].cerrada = true;
+  if(d.a === 'ab') S.fechas[fi].cerrada = false;
+  if(d.a === 'np') S.fechas[fi].partidos.push({l:'Local', v:'Visitante', r:[null,null], p:[]});
+  if(d.a === 'dm' && confirm('¿Borrar este partido?')) S.fechas[fi].partidos.splice(d.m,1);
+  if(d.a === 'df'){ if(S.fechas.length < 2){ alert('Tiene que quedar al menos una fecha'); return; } if(confirm('¿Borrar la fecha completa?')){ S.fechas.splice(fi,1); fi = 0; } }
+  save(); render();
+});
+
+(async () => {
+  if(CFG.url && window.supabase){
+    sb = supabase.createClient(CFG.url, CFG.key);
+  }
+  await cargar(); render();
+  if(sb) sb.channel('p').on('postgres_changes', {event:'*', schema:'public', table:'prode'}, p => { if(!canEdit && p.new && p.new.data){ S = norm(p.new.data); render(); } }).subscribe();
+  setInterval(async () => { if(canEdit) return; const o = JSON.stringify(S); await cargar(); if(JSON.stringify(S) !== o) render(); }, 30000);
+})();
+</script></body></html>
