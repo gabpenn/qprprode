@@ -175,23 +175,28 @@ const nm = (F,j) => esc(NN(F)[j]) + (cap(F,j) ? ' <span class="cb">C</span>' : '
 function textoFecha(F){
   const f = v => ok(v[0]) && ok(v[1]) ? v[0]+'-'+v[1] : '-';
   const ln = (n, g) => n + ': ' + F.partidos.map(m => f(g(m))).join(' ');
-  return 'Partidos: ' + F.partidos.map(m => m.l + ' vs ' + m.v).join('; ') + '\n' + ln('Real', m => m.r) + '\n' + NN(F).map((n,j) => ln(n, m => m.p[j] || [])).join('\n');
+  return 'QPR: ' + S.qpr.join(', ') + '\nRivales: ' + F.jug.join(', ') + '\nPartidos: ' + F.partidos.map(m => m.l + ' vs ' + m.v).join('; ') + '\n' + ln('Real', m => m.r) + '\n' + NN(F).map((n,j) => ln(n, m => m.p[j] || [])).join('\n');
 }
 function qhtml(F){
-  return `<div style="margin-top:10px"><div class="mut">Una línea por jugador, con los resultados en el orden de los partidos. Van juntos (21 o 2-1) separados por espacio, y un guion significa sin dato. La línea "Partidos" arma o renombra los partidos, y "Real" es el resultado oficial.</div><textarea id="qt" rows="10" style="width:100%;margin:8px 0;background:var(--bg);color:var(--t);border:1px solid var(--bd);border-radius:8px;padding:8px;font:13px monospace" placeholder="Partidos: Boca vs River; Racing vs Indep\nReal: 2-1 0-0\nIvon: 21 10">${esc(textoFecha(F))}</textarea><div class="bar"><button data-a="qa">Aplicar</button><button data-a="qk">Cancelar</button></div></div>`;
+  return `<div style="margin-top:10px"><div class="mut">Una línea por jugador, con los resultados en el orden de los partidos. Van juntos (21 o 2-1) separados por espacio, y un guion significa sin dato. La línea "Partidos" arma o renombra los partidos, "Real" es el resultado oficial, y las líneas "QPR" y "Rivales" (nombres separados por coma) renombran a los jugadores. Las mayúsculas no importan.</div><textarea id="qt" rows="10" style="width:100%;margin:8px 0;background:var(--bg);color:var(--t);border:1px solid var(--bd);border-radius:8px;padding:8px;font:13px monospace" placeholder="Partidos: Boca vs River; Racing vs Indep\nReal: 2-1 0-0\nIvon: 21 10">${esc(textoFecha(F))}</textarea><div class="bar"><button data-a="qa">Aplicar</button><button data-a="qk">Cancelar</button></div></div>`;
 }
 function aplicar(txt){
-  const F = S.fechas[fi], N = NN(F).map(x => x.toLowerCase().trim()), mal = [], data = [];
+  const F = S.fechas[fi], low = () => NN(F).map(x => x.toLowerCase().trim()), Nold = low(), mal = [], data = []; let nq, nr;
   txt.split('\n').map(x => x.trim()).filter(Boolean).forEach(l => {
     const k = l.indexOf(':'); if(k < 0) return;
     const h = l.slice(0,k).trim(), b = l.slice(k+1).trim();
     if(/^partidos$/i.test(h)) b.split(';').map(x => x.trim()).filter(Boolean).forEach((x,i) => {
       const w = x.split(/\s+vs\s+/i); if(!F.partidos[i]) F.partidos[i] = {l:'', v:'', r:[null,null], p:[]};
       F.partidos[i].l = w[0].trim(); F.partidos[i].v = (w[1] || '').trim(); });
+    else if(/^(qpr|nuestros)$/i.test(h)) nq = b.split(',').map(x => x.trim());
+    else if(/^rivales$/i.test(h)) nr = b.split(',').map(x => x.trim());
     else data.push([h, b.split(/[\s,;]+/).filter(Boolean).map(t => sp(t))]);
   });
+  if(nq) nq.forEach((x,i) => { if(x && i<4) S.qpr[i] = x; });
+  if(nr) nr.forEach((x,i) => { if(x && i<4) F.jug[i] = x; });
+  const N = low();
   data.forEach(([h, a]) => {
-    const real = /^(real|oficial)$/i.test(h), j = N.indexOf(h.toLowerCase());
+    const real = /^(real|oficial)$/i.test(h), hl = h.toLowerCase().trim(), j = N.indexOf(hl) >= 0 ? N.indexOf(hl) : Nold.indexOf(hl);
     if(!real && j < 0){ mal.push(h); return; }
     while(F.partidos.length < a.length) F.partidos.push({l:'Local', v:'Visitante', r:[null,null], p:[]});
     a.forEach((v,i) => { if(real) F.partidos[i].r = v || [null,null]; else F.partidos[i].p[j] = v; });
