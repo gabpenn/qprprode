@@ -63,6 +63,7 @@ input.t{border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:
 .cl{font-size:11px;color:var(--y);margin-left:6px}
 #fab{position:fixed;right:14px;bottom:14px;z-index:9;border-radius:99px;padding:11px 18px;font-weight:700;box-shadow:0 4px 14px #0008;background:#173a78;border-color:var(--bl)}
 #fab.on{background:var(--y);color:#000;border-color:var(--y)}
+input.n,input.t,textarea{font-size:16px!important}
 </style></head>
 <body><div class="w">
 <header><div class="lg"><img src="logo.png" alt="QPR"></div><div><h1>QPR · PRODE</h1><small id="modo"></small></div></header>
@@ -178,16 +179,32 @@ function textoFecha(F){
   return 'QPR: ' + S.qpr.join(', ') + '\nRivales: ' + F.jug.join(', ') + '\nPartidos: ' + F.partidos.map(m => m.l + ' vs ' + m.v).join('; ') + '\n' + ln('Real', m => m.r) + '\n' + NN(F).map((n,j) => ln(n, m => m.p[j] || [])).join('\n');
 }
 function qhtml(F){
-  return `<div style="margin-top:10px"><div class="mut">Una línea por jugador, con los resultados en el orden de los partidos. Van juntos (21 o 2-1) separados por espacio, y un guion significa sin dato. La línea "Partidos" arma o renombra los partidos, "Real" es el resultado oficial, y las líneas "QPR" y "Rivales" (nombres separados por coma) renombran a los jugadores. Las mayúsculas no importan.</div><textarea id="qt" rows="10" style="width:100%;margin:8px 0;background:var(--bg);color:var(--t);border:1px solid var(--bd);border-radius:8px;padding:8px;font:13px monospace" placeholder="Partidos: Boca vs River; Racing vs Indep\nReal: 2-1 0-0\nIvon: 21 10">${esc(textoFecha(F))}</textarea><div class="bar"><button data-a="qa">Aplicar</button><button data-a="qk">Cancelar</button></div></div>`;
+  return `<div style="margin-top:10px"><div class="mut">Una línea por jugador, con los resultados en el orden de los partidos. Van juntos (21 o 2-1) separados por espacio, y un guion significa sin dato. La línea "Partidos" arma o renombra los partidos (podés escribir ArsenalManchester LiverpoolBoca, o con guion y coma: Man City-Liverpool, PSG-Boca), "Real" es el resultado oficial, y las líneas "QPR" y "Rivales" (nombres separados por coma) renombran a los jugadores. Las mayúsculas no importan.</div><textarea id="qt" rows="10" style="width:100%;margin:8px 0;background:var(--bg);color:var(--t);border:1px solid var(--bd);border-radius:8px;padding:8px;font:13px monospace" placeholder="Partidos: BocaRiver RacingIndep\nReal: 2-1 0-0\nIvon: 21 10">${esc(textoFecha(F))}</textarea><div class="bar"><button data-a="qa">Aplicar</button><button data-a="qk">Cancelar</button></div></div>`;
+}
+function dosEquipos(c){
+  c = c.trim();
+  const sep = c.split(/\s+vs\.?\s+|\s*[-–]\s*/i);
+  if(sep.length === 2 && sep[0] && sep[1]) return [sep[0].trim(), sep[1].trim()];
+  if(/\s/.test(c) || sep.length > 1) return null;
+  const p = c.match(/\p{Lu}+(?!\p{Ll})|\p{Lu}[^\p{Lu}]*/gu) || [], ac = x => /^\p{Lu}{3,}$/u.test(x), un = a => a.join(' ');
+  if(p.length === 2) return p;
+  if(p.length === 3){ const A = ac(p[0]), B = ac(p[2]); if(A && !B) return [p[0], un(p.slice(1))]; if(B && !A) return [un(p.slice(0,2)), p[2]]; }
+  if(p.length === 4 && !p.some(ac)) return [un(p.slice(0,2)), un(p.slice(2))];
+  return null;
+}
+function parsePartidos(b){
+  const ex = /[;,]|\svs\.?\s/i.test(b), ch = (ex ? b.split(/[;,]/) : b.split(/\s+/)).map(x => x.trim()).filter(Boolean), res = [], mal = [];
+  ch.forEach(c => { const t = dosEquipos(c); if(t) res.push(t); else mal.push(c); });
+  return {res, mal};
 }
 function aplicar(txt){
   const F = S.fechas[fi], low = () => NN(F).map(x => x.toLowerCase().trim()), Nold = low(), mal = [], data = []; let nq, nr;
   txt.split('\n').map(x => x.trim()).filter(Boolean).forEach(l => {
     const k = l.indexOf(':'); if(k < 0) return;
     const h = l.slice(0,k).trim(), b = l.slice(k+1).trim();
-    if(/^partidos$/i.test(h)) b.split(';').map(x => x.trim()).filter(Boolean).forEach((x,i) => {
-      const w = x.split(/\s+vs\s+/i); if(!F.partidos[i]) F.partidos[i] = {l:'', v:'', r:[null,null], p:[]};
-      F.partidos[i].l = w[0].trim(); F.partidos[i].v = (w[1] || '').trim(); });
+    if(/^partidos$/i.test(h)){ const q = parsePartidos(b);
+      if(q.mal.length) mal.push('partido "' + q.mal.join('", "') + '" (separalo con guion, ej: Manchester City-Liverpool)');
+      else q.res.forEach((w,i) => { if(!F.partidos[i]) F.partidos[i] = {l:'', v:'', r:[null,null], p:[]}; F.partidos[i].l = w[0]; F.partidos[i].v = w[1]; }); }
     else if(/^(qpr|nuestros)$/i.test(h)) nq = b.split(',').map(x => x.trim());
     else if(/^rivales$/i.test(h)) nr = b.split(',').map(x => x.trim());
     else data.push([h, b.split(/[\s,;]+/).filter(Boolean).map(t => sp(t))]);
@@ -304,7 +321,7 @@ document.addEventListener('click', e => {
   const F = S.fechas[fi];
   if(d.a === 'bk'){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); a.download = 'qpr-prode.json'; a.click(); return; }
   if(d.a === 'qk'){ qopen = !qopen; render(); return; }
-  if(d.a === 'qa'){ const mal = aplicar($('qt').value); qopen = false; if(mal.length) alert('No reconocí estos nombres: ' + mal.join(', ')); }
+  if(d.a === 'qa'){ const mal = aplicar($('qt').value); qopen = false; if(mal.length) alert('No pude interpretar: ' + mal.join(' | ')); }
   if(d.a === 'nf'){ S.fechas.push(nf(S.fechas.length+1)); fi = S.fechas.length-1; }
   if(d.a === 'ce' && confirm('¿Cerrar la fecha? Queda guardada y bloqueada, y la podés reabrir cuando quieras.')) F.cerrada = true;
   if(d.a === 'ab') F.cerrada = false;
