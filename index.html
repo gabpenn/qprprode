@@ -28,14 +28,14 @@ button{font:inherit;color:var(--t);background:var(--c2);border:1px solid var(--b
 .tabs b{font-size:12px;color:var(--m);font-weight:600}
 .tabs button.on{border-color:var(--bl);background:#173a78}
 .tabs button.g{border-bottom-color:var(--g)}.tabs button.e{border-bottom-color:var(--y)}.tabs button.p{border-bottom-color:var(--r)}
-.row{display:grid;grid-template-columns:18px 12px minmax(0,1fr) 24px 24px 24px 28px 28px 34px;gap:3px;align-items:center;padding:10px 6px;border-radius:10px;background:var(--c2);margin-bottom:6px;font-size:14px}
+.row{display:grid;grid-template-columns:18px 12px minmax(0,1fr) 30px 24px 24px 24px 34px;gap:3px;align-items:center;padding:10px 6px;border-radius:10px;background:var(--c2);margin-bottom:6px;font-size:14px}
 .row.hd{background:none;color:var(--m);font-size:11px;text-transform:uppercase;padding-block:0}
 .row.top{background:linear-gradient(90deg,#173a78,var(--c2))}
 .row span:nth-child(n+4){text-align:center}.row b{font-size:15px;text-align:center}.row>span:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row.s{grid-template-columns:minmax(0,1fr) 26px 26px 26px 30px 30px 36px}.row.s5{grid-template-columns:minmax(0,1fr) 30px 30px 30px 44px 42px}.row.s span:nth-child(n+2),.row.s5 span:nth-child(n+2){text-align:center}
+.row.s{grid-template-columns:minmax(0,1fr) 30px 24px 24px 24px 28px 28px 34px}.row.s5{grid-template-columns:minmax(0,1fr) 30px 30px 30px 44px 42px}.row.s span:nth-child(n+2),.row.s5 span:nth-child(n+2){text-align:center}
 .up{color:var(--g);font-size:11px;font-style:normal}.dn{color:var(--r);font-size:11px;font-style:normal}.eq{color:var(--m);font-style:normal}
 .duel{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--bd)}
-.duel b{background:var(--bg);padding:3px 12px;border-radius:8px;font-size:18px}
+.duel b{background:var(--bg);padding:3px 12px;border-radius:8px;font-size:18px;white-space:nowrap}.duel b small{font-size:11px;color:var(--m);font-weight:400;margin:0 3px}
 .duel span:last-child{text-align:right}.duel .w{color:var(--g);font-weight:700}
 .cb{display:inline-block;background:var(--y);color:#000;font-size:10px;font-weight:800;border-radius:99px;padding:0 5px;vertical-align:middle}
 .pl{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}
@@ -81,7 +81,7 @@ const nf = n => ({nombre:'Fecha '+n, rival:'Rival', jug:['Rival 1','Rival 2','Ri
 function norm(d){
   d = d && d.fechas ? d : {}; d.qpr = d.qpr || ['Ivon','Bolso','Ivanmoon','Tomoide'];
   if(!d.fechas || !d.fechas.length) d.fechas = [nf(1)];
-  d.fechas.forEach(F => { F.cap = F.cap || [-1,-1]; F.jug = F.jug || ['Rival 1','Rival 2','Rival 3','Rival 4']; F.partidos = F.partidos || []; F.rival = F.rival || 'Rival'; });
+  d.fechas.forEach(F => { F.cap = F.cap || [-1,-1]; const c0 = F.cap[0] >= 0 ? F.cap[0] : (F.cap[1] >= 0 ? F.cap[1] : -1); F.cap = [c0, c0]; F.jug = F.jug || ['Rival 1','Rival 2','Rival 3','Rival 4']; F.partidos = F.partidos || []; F.rival = F.rival || 'Rival'; });
   return d;
 }
 
@@ -139,29 +139,35 @@ function sp(t){ t = String(t).trim(); const m = t.match(/^(\d+)\s*[-:.,x]\s*(\d+
 function ftot(F){
   const t = Array(8).fill(0), n = Array(8).fill(0);
   F.partidos.forEach(m => J.forEach(j => { const x = pts(m.r, m.p[j]); if(x!==null){ t[j]+=x; n[j]++; } }));
+  const raw = t;
   const d = [0,1,2,3].map(i => n[i] && n[i+4] ? (t[i]>t[i+4] ? 1 : t[i]<t[i+4] ? -1 : 0) : null);
-  let a = 0, b = 0, e = 0; d.forEach(x => { if(x===1) a++; else if(x===-1) b++; else if(x===0) e++; });
-  return {t, n, d, a, b, e, has:d.some(x => x!==null)};
+  let a = 0, b = 0, e = 0; d.forEach((x,i) => { const pv = cap(F,i) ? 2 : 1; if(x===1) a += pv; else if(x===-1) b += pv; else if(x===0) e++; });
+  const has = d.some(x => x !== null), ci = F.cap[0]; let w = 0, por = '';
+  if(has){
+    if(a > b) w = 1; else if(a < b) w = -1;
+    else { let gf = 0, gc = 0; d.forEach((x,i) => { if(x !== null){ gf += t[i]; gc += t[i+4]; } }); if(gf > gc){ w = 1; por = 'goles'; } else if(gf < gc){ w = -1; por = 'goles'; } }
+  }
+  return {t, raw, n, d, a, b, e, has, w, por};
 }
 function calc(skip){
-  const q = S.qpr.map(() => ({G:0,E:0,P:0,gf:0,gc:0,pts:0,ex:0,ac:0,pj:0}));
+  const q = S.qpr.map(() => ({G:0,E:0,P:0,pd:0,gf:0,gc:0,pts:0,ex:0,ac:0,pj:0}));
   S.fechas.forEach((F,k) => {
     const t = Array(8).fill(0), n = Array(8).fill(0);
     F.partidos.forEach((m,i) => { if(skip && skip[0]===k && skip[1]===i) return;
       J.forEach(j => { const x = pts(m.r, m.p[j]); if(x===null) return; t[j]+=x; n[j]++;
         if(j<4){ q[j].pts+=x; q[j].pj++; if(x===3) q[j].ex++; else if(x===1) q[j].ac++; } }); });
-    for(let i=0;i<4;i++) if(n[i] && n[i+4]){ q[i].gf += t[i]; q[i].gc += t[i+4]; if(t[i]>t[i+4]) q[i].G++; else if(t[i]<t[i+4]) q[i].P++; else q[i].E++; }
+    for(let i=0;i<4;i++) if(n[i] && n[i+4]){ q[i].gf += t[i]; q[i].gc += t[i+4]; if(t[i]>t[i+4]){ q[i].G++; q[i].pd += cap(F,i) ? 2 : 1; } else if(t[i]<t[i+4]) q[i].P++; else q[i].E++; }
   });
   return q;
 }
-const rank = q => q.map((s,j) => ({...s,j})).sort((a,b) => b.G-a.G || b.E-a.E || (b.gf-b.gc)-(a.gf-a.gc) || b.gf-a.gf || a.j-b.j);
+const rank = q => q.map((s,j) => ({...s,j})).sort((a,b) => b.pd-a.pd || (b.gf-b.gc)-(a.gf-a.gc) || b.gf-a.gf || b.G-a.G || a.j-b.j);
 function lastM(){ let L = null; S.fechas.forEach((F,k) => F.partidos.forEach((m,i) => { if(J.some(j => pts(m.r, m.p[j])!==null)) L = [k,i]; })); return L; }
 function pstat(j){
-  const o = {G:0,E:0,P:0,gf:0,gc:0,pts:0,pj:0,ex:0,ac:0,fa:0,mejR:0,gp:0,gr:0,pr:[0,0,0],rr:[0,0,0],cN:0,cP:0,nN:0,nP:0,mx:null,mn:null,fe:[],hi:[]}, rep = {};
+  const o = {G:0,E:0,P:0,pd:0,gf:0,gc:0,pts:0,pj:0,ex:0,ac:0,fa:0,mejR:0,gp:0,gr:0,pr:[0,0,0],rr:[0,0,0],cN:0,cP:0,nN:0,nP:0,mx:null,mn:null,fe:[],hi:[]}, rep = {};
   let run = 0; const sgn = (a,b) => a>b ? 0 : a===b ? 1 : 2;
   S.fechas.forEach(F => {
-    const T = ftot(F), f = {n:F.nombre, rv:F.jug[j], rt:F.rival, p:T.t[j], q:T.t[j+4], d:T.d[j], ce:F.cerrada};
-    if(f.d !== null){ o[f.d===1?'G':f.d===0?'E':'P']++; o.gf += f.p; o.gc += f.q; const df = f.p-f.q; if(o.mx===null || df>o.mx) o.mx = df; if(o.mn===null || df<o.mn) o.mn = df; }
+    const T = ftot(F), f = {n:F.nombre, rv:F.jug[j], rt:F.rival, p:T.t[j], q:T.t[j+4], d:T.d[j], ce:F.cerrada, c:cap(F,j)};
+    if(f.d !== null){ o[f.d===1?'G':f.d===0?'E':'P']++; if(f.d===1) o.pd += f.c ? 2 : 1; o.gf += f.p; o.gc += f.q; const df = f.p-f.q; if(o.mx===null || df>o.mx) o.mx = df; if(o.mn===null || df<o.mn) o.mn = df; }
     F.partidos.forEach(m => {
       const x = pts(m.r, m.p[j]); if(x === null) return;
       const p = m.p[j].map(Number), r = m.r.map(Number), key = p[0]+'-'+p[1];
@@ -176,6 +182,18 @@ function pstat(j){
   o.rach = run; o.dg = o.gf - o.gc; o.efe = o.pj ? Math.round(o.pts/(3*o.pj)*100) : 0;
   o.top = Object.entries(rep).sort((a,b) => b[1]-a[1])[0] || null;
   return o;
+}
+function textoDuelos(F){
+  const T = ftot(F), N = NN(F);
+  const lin = [0,1,2,3].map(i => T.d[i] === null ? N[i] + ' vs ' + N[i+4] + ': sin datos' :
+    N[i] + (cap(F,i) ? ' (C)' : '') + ' ' + T.t[i] + ' - ' + T.t[i+4] + ' ' + N[i+4] + (cap(F,i+4) ? ' (C)' : '') + (T.d[i]===1 ? ' ✔' : T.d[i]===-1 ? ' ✘' : ' =') + (cap(F,i) && T.d[i] ? ' (vale 2)' : ''));
+  return F.nombre + ' · QPR ' + T.a + ' - ' + T.b + ' ' + F.rival + des(F,T) + (T.e ? ' (' + T.e + (T.e>1 ? ' empates)' : ' empate)') : '') + (F.cerrada ? ' · final' : ' · en juego') + '\n' + lin.join('\n');
+}
+async function copiar(b){
+  const txt = textoDuelos(S.fechas[fi]);
+  try{ await navigator.clipboard.writeText(txt); }
+  catch(e){ const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(x){} a.remove(); }
+  const o = b.textContent; b.textContent = 'Copiado ✓'; setTimeout(() => { b.textContent = o; }, 1500);
 }
 function descargarCSV(){
   const q = v => '"' + String(v).replace(/"/g,'""') + '"';
@@ -193,6 +211,8 @@ function descargarCSV(){
 const NN = F => [...S.qpr, ...F.jug];
 const cap = (F,j) => j<4 ? F.cap[0]===j : F.cap[1]===j-4;
 const nm = (F,j) => esc(NN(F)[j]) + (cap(F,j) ? ' <span class="cb">C</span>' : '');
+const des = (F,T) => { const c = F.cap[0]; let r = ''; if(c >= 0 && T.d[c]) r += ' (' + NN(F)[c + (T.d[c]===1 ? 0 : 4)] + ' capitán vale 2)'; if(T.por==='goles') r += ' (define la diferencia de gol)'; return r; };
+const pr = T => T.por==='goles' ? ' (gol)' : '';
 function textoFecha(F){
   const f = v => ok(v[0]) && ok(v[1]) ? v[0]+'-'+v[1] : '-';
   const ln = (n, g) => n + ': ' + F.partidos.map(m => f(g(m))).join(' ');
@@ -251,16 +271,16 @@ const fila = (l, v) => `<div class="pl"><span>${l}</span><b>${v}</b></div>`;
 
 function grupoHtml(A, R){
   const t = A.reduce((a,s) => ({G:a.G+s.G,E:a.E+s.E,P:a.P+s.P,gf:a.gf+s.gf,gc:a.gc+s.gc,pj:a.pj+s.pj,pts:a.pts+s.pts,ex:a.ex+s.ex}), {G:0,E:0,P:0,gf:0,gc:0,pj:0,pts:0,ex:0});
-  let fg = 0, fe = 0, fp = 0; S.fechas.forEach(F => { const T = ftot(F); if(!T.has) return; T.a>T.b ? fg++ : T.a<T.b ? fp++ : fe++; });
+  let fg = 0, fe = 0, fp = 0; S.fechas.forEach(F => { const T = ftot(F); if(!T.has) return; T.w===1 ? fg++ : T.w===-1 ? fp++ : fe++; });
   let h = `<div class="card"><h2>QPR en la copa</h2>` + tiles([[fg,'Fechas ganadas'],[fe,'Fechas empatadas'],[fp,'Fechas perdidas'],[t.G,'Duelos ganados'],[t.E,'Duelos empatados'],[t.P,'Duelos perdidos'],[t.gf,'Goles a favor'],[t.gc,'Goles en contra'],[sg(t.gf-t.gc),'Diferencia'],[pc(t.pts,3*t.pj)+'%','Efectividad del grupo'],[t.ex,'Resultados exactos'],[S.fechas.filter(F => F.cerrada).length+'/'+S.fechas.length,'Fechas cerradas']]) + `</div>`;
-  h += `<div class="card"><h2>Tabla de duelos</h2><div class="row s hd"><span>Jugador</span><span>G</span><span>E</span><span>P</span><span>GF</span><span>GC</span><span>DG</span></div>` +
-    R.map(r => `<div class="row s"><span>${esc(S.qpr[r.j])}</span><span>${r.G}</span><span>${r.E}</span><span>${r.P}</span><span>${r.gf}</span><span>${r.gc}</span><b>${sg(r.gf-r.gc)}</b></div>`).join('') + `</div>`;
+  h += `<div class="card"><h2>Tabla de duelos</h2><div class="row s hd"><span>Jugador</span><span>Pts</span><span>G</span><span>E</span><span>P</span><span>GF</span><span>GC</span><span>DG</span></div>` +
+    R.map(r => `<div class="row s"><span>${esc(S.qpr[r.j])}</span><b>${r.pd}</b><span>${r.G}</span><span>${r.E}</span><span>${r.P}</span><span>${r.gf}</span><span>${r.gc}</span><span>${sg(r.gf-r.gc)}</span></div>`).join('') + `</div>`;
   h += `<div class="card"><h2>Puntería</h2><div class="row s5 hd"><span>Jugador</span><span>Ex</span><span>Ac</span><span>Fa</span><span>Efec.</span><span>Racha</span></div>` +
     A.map((a,j) => `<div class="row s5"><span>${esc(S.qpr[j])}</span><span>${a.ex}</span><span>${a.ac}</span><span>${a.fa}</span><span>${a.efe}%</span><b>${a.mejR}</b></div>`).join('') +
     `<div class="mut">Ex = resultados exactos, Ac = acertó ganador o empate, Fa = fallos. Efec. = puntos sobre el máximo posible. Racha = mejor racha seguida acertando.</div></div>`;
   h += `<div class="card"><h2>Fechas</h2>` + S.fechas.map(F => {
     const T = ftot(F); let gf = 0, gc = 0; T.d.forEach((d,i) => { if(d !== null){ gf += T.t[i]; gc += T.t[i+4]; } });
-    return `<div class="pl"><span>${esc(F.nombre)} · vs ${esc(F.rival)}${F.cerrada?'<span class="cl">cerrada</span>':''}<br><span class="mut">goles ${gf} - ${gc}</span></span><b>${T.has ? T.a+' - '+T.b : '·'}</b></div>`; }).join('') +
+    return `<div class="pl"><span>${esc(F.nombre)} · vs ${esc(F.rival)}${F.cerrada?'<span class="cl">cerrada</span>':''}<br><span class="mut">goles ${gf} - ${gc}</span></span><b>${T.has ? T.a+' - '+T.b+pr(T) : '·'}</b></div>`; }).join('') +
     `</div><div class="card"><h2>Recolección de datos</h2><div class="mut" style="margin-bottom:8px">Baja todos los pronósticos y resultados, una fila por jugador y partido, para abrirlos en Excel o Google Sheets.</div><button data-a="csv">Descargar datos (CSV)</button></div>`;
   return h;
 }
@@ -272,7 +292,7 @@ function statsHtml(){
   if(sj < 0) return h + grupoHtml(A, R);
   const s = A[sj], pos = R.findIndex(r => r.j===sj)+1, mx = Math.max(1, ...s.fe.map(f => f.p));
   h += `<div class="card"><h2>${esc(S.qpr[sj])} · puesto ${pos} de ${S.qpr.length}</h2>` +
-    tiles([[s.G,'Duelos ganados'],[s.E,'Empatados'],[s.P,'Perdidos'],[s.gf,'Goles a favor'],[s.gc,'Goles en contra'],[sg(s.dg),'Diferencia'],[s.pj,'Partidos'],[s.efe+'%','Efectividad'],[s.ex,'Exactos'],[s.ac,'Aciertos'],[s.fa,'Fallos'],[s.rach,'Racha actual'],[s.mejR,'Mejor racha'],[av(s.gp,s.pj),'Goles que pronostica por partido'],[av(s.gr,s.pj),'Goles reales por partido']]) + `</div>`;
+    tiles([[s.pd,'Puntos'],[s.G,'Duelos ganados'],[s.E,'Empatados'],[s.P,'Perdidos'],[s.gf,'Goles a favor'],[s.gc,'Goles en contra'],[sg(s.dg),'Diferencia'],[s.pj,'Partidos'],[s.efe+'%','Efectividad'],[s.ex,'Exactos'],[s.ac,'Aciertos'],[s.fa,'Fallos'],[s.rach,'Racha actual'],[s.mejR,'Mejor racha'],[av(s.gp,s.pj),'Goles que pronostica por partido'],[av(s.gr,s.pj),'Goles reales por partido']]) + `</div>`;
   h += `<div class="card"><h2>Cómo pronostica</h2>` +
     fila('Pronostica local · empate · visitante', `${pc(s.pr[0],s.pj)}% · ${pc(s.pr[1],s.pj)}% · ${pc(s.pr[2],s.pj)}%`) +
     fila('Lo que pasó en esos partidos', `${pc(s.rr[0],s.pj)}% · ${pc(s.rr[1],s.pj)}% · ${pc(s.rr[2],s.pj)}%`) +
@@ -281,7 +301,7 @@ function statsHtml(){
     fila('Con la C de capitán', s.cN ? `${av(s.cP,s.cN)} pts por partido (${s.cN})` : 'todavía no fue capitán') +
     fila('Sin la C', s.nN ? `${av(s.nP,s.nN)} pts por partido (${s.nN})` : '·') + `</div>`;
   h += `<div class="card"><h2>Goles por fecha</h2><div class="bars">` + s.fe.map((f,i) => `<div><i style="height:${Math.round(f.p/mx*70)}px"></i>${f.p}<br>F${i+1}</div>`).join('') + `</div>` +
-    s.fe.map(f => `<div class="pl"><span>${esc(f.n)} · vs ${esc(f.rv)}<br><span class="mut">${esc(f.rt)}${f.ce?' · cerrada':''}</span></span><b>${f.d===null ? '·' : f.p+' - '+f.q+(f.d===1?' ✔':f.d===0?' =':' ✘')}</b></div>`).join('') + `</div>`;
+    s.fe.map(f => `<div class="pl"><span>${esc(f.n)} · vs ${esc(f.rv)}<br><span class="mut">${esc(f.rt)}${f.c?' · capitán':''}${f.ce?' · cerrada':''}</span></span><b>${f.d===null ? '·' : f.p+' - '+f.q+(f.d===1?' ✔':f.d===0?' =':' ✘')}</b></div>`).join('') + `</div>`;
   h += `<div class="card"><h2>Historial de partidos</h2><div style="max-height:340px;overflow:auto">` +
     (s.hi.length ? s.hi.slice().reverse().map(x => `<div class="pl"><span>${esc(x.l)} - ${esc(x.v)}<br><span class="mut">${esc(x.f)} · real ${x.r}</span></span><b>${x.p} <span class="bd bd${x.x}">${x.x}</span></b></div>`).join('') : '<div class="mut">Todavía no hay partidos con resultado.</div>') + `</div></div>`;
   return h;
@@ -298,25 +318,25 @@ function render(){
 
   if(canEdit){
     h += `<div class="card"><h2>Panel admin${F.cerrada?' · fecha cerrada':''}</h2>`;
-    if(!F.cerrada) h += `<div class="f"><label>Fecha</label>${ti('fn',0,F.nombre)}<label>Equipo rival</label>${ti('rv',0,F.rival)}</div><div class="mut" style="margin-bottom:8px">Duelos 1 vs 1, fila contra fila. Tildá C en el capitán de cada lado.</div>` +
-      [0,1,2,3].map(i => `<div class="f">${ti('q',i,S.qpr[i])}<label class="ck"><input type="checkbox" data-t="cq" data-j="${i}" ${F.cap[0]===i?'checked':''}> C</label><label>vs</label>${ti('rj',i,F.jug[i])}<label class="ck"><input type="checkbox" data-t="cr" data-j="${i}" ${F.cap[1]===i?'checked':''}> C</label></div>`).join('');
+    if(!F.cerrada) h += `<div class="f"><label>Fecha</label>${ti('fn',0,F.nombre)}<label>Equipo rival</label>${ti('rv',0,F.rival)}</div><div class="mut" style="margin-bottom:8px">Duelos 1 vs 1, fila contra fila. Tildá C en la fila donde juegan los capitanes: siempre se enfrentan entre ellos y su victoria vale 2 puntos en vez de 1.</div>` +
+      [0,1,2,3].map(i => `<div class="f">${ti('q',i,S.qpr[i])}<label>vs</label>${ti('rj',i,F.jug[i])}<label class="ck"><input type="checkbox" data-t="cd" data-j="${i}" ${F.cap[0]===i?'checked':''}> C ×2</label></div>`).join('');
     h += `<div class="bar"><button data-a="nf">+ Fecha</button>` + (F.cerrada ? `<button data-a="ab">Reabrir fecha</button>` : `<button data-a="np">+ Partido</button><button data-a="qk">Carga rápida</button><button data-a="ce">Cerrar fecha</button><button data-a="df">Borrar fecha</button>`) + `<button data-a="bk">Copia de seguridad</button></div>` + (qopen && !F.cerrada ? qhtml(F) : '') + `</div>`;
   }
 
-  h += `<div class="card hero"><div class="tm"><div class="lg"><img src="logo.png"></div>QPR</div><div class="vs"><div class="big">${T.a}<span style="opacity:.5"> : </span>${T.b}</div><small>${esc(F.nombre)}${F.cerrada?' 🔒':''} · ${!T.has?'Sin duelos definidos':T.a>T.b?'Gana QPR':T.a<T.b?'Gana '+esc(F.rival):'Empate'}${T.e?' · '+T.e+(T.e>1?' empates':' empate'):''}</small></div><div class="tm"><div class="lg rv">${esc(F.rival.slice(0,1).toUpperCase())}</div>${esc(F.rival)}</div></div>`;
+  h += `<div class="card hero"><div class="tm"><div class="lg"><img src="logo.png"></div>QPR</div><div class="vs"><div class="big">${T.a}<span style="opacity:.5"> : </span>${T.b}</div><small>${esc(F.nombre)}${F.cerrada?' 🔒':''} · ${!T.has?'Sin duelos definidos':T.w===1?'Gana QPR':T.w===-1?'Gana '+esc(F.rival):'Empate'}${T.e?' · '+T.e+(T.e>1?' empates':' empate'):''}${esc(des(F,T))}</small></div><div class="tm"><div class="lg rv">${esc(F.rival.slice(0,1).toUpperCase())}</div>${esc(F.rival)}</div></div>`;
 
-  h += `<div class="tabs">` + S.fechas.map((f,i) => { const t = ftot(f); return `<button data-f="${i}" class="${i===fi?'on ':''}${!t.has?'':t.a>t.b?'g':t.a<t.b?'p':'e'}">${esc(f.nombre)}<b>${t.has?t.a+' - '+t.b:'·'}</b></button>`; }).join('') + `</div>`;
+  h += `<div class="tabs">` + S.fechas.map((f,i) => { const t = ftot(f); return `<button data-f="${i}" class="${i===fi?'on ':''}${!t.has?'':t.w===1?'g':t.w===-1?'p':'e'}">${esc(f.nombre)}<b>${t.has?t.a+' - '+t.b+pr(t):'·'}</b></button>`; }).join('') + `</div>`;
 
   const L = lastM(), R = rank(calc()), P = L ? rank(calc(L)) : R, prev = {}; P.forEach((s,i) => prev[s.j] = i);
-  let G = 0, E = 0, Pe = 0; S.fechas.forEach(f => { const t = ftot(f); if(!t.has) return; t.a>t.b ? G++ : t.a<t.b ? Pe++ : E++; });
-  h += `<div class="card"><h2>Tabla QPR · fechas ${G}G ${E}E ${Pe}P</h2><div class="row hd"><span>#</span><span></span><span>Jugador</span><span>G</span><span>E</span><span>P</span><span>GF</span><span>GC</span><span>DG</span></div>` +
+  let G = 0, E = 0, Pe = 0; S.fechas.forEach(f => { const t = ftot(f); if(!t.has) return; t.w===1 ? G++ : t.w===-1 ? Pe++ : E++; });
+  h += `<div class="card"><h2>Tabla QPR · fechas ${G}G ${E}E ${Pe}P</h2><div class="row hd"><span>#</span><span></span><span>Jugador</span><span>Pts</span><span>G</span><span>E</span><span>P</span><span>DG</span></div>` +
     R.map((s,i) => { const d = prev[s.j]-i, ar = d>0?'<i class="up">▲</i>':d<0?'<i class="dn">▼</i>':'<i class="eq">•</i>';
-      return `<div class="row${i===0?' top':''}" data-row="${esc(S.qpr[s.j])}"><span>${i+1}</span>${ar}<span>${esc(S.qpr[s.j])}</span><span>${s.G}</span><span>${s.E}</span><span>${s.P}</span><span>${s.gf}</span><span>${s.gc}</span><b>${sg(s.gf-s.gc)}</b></div>`; }).join('') +
-    `<div class="mut">G, E, P = duelos 1 vs 1 ganados, empatados y perdidos. GF, GC, DG = goles a favor, en contra y diferencia: cada duelo se juega a goles, y se ordena por duelos ganados, empatados y diferencia de gol.</div></div>`;
+      return `<div class="row${i===0?' top':''}" data-row="${esc(S.qpr[s.j])}"><span>${i+1}</span>${ar}<span>${esc(S.qpr[s.j])}</span><b>${s.pd}</b><span>${s.G}</span><span>${s.E}</span><span>${s.P}</span><span>${sg(s.gf-s.gc)}</span></div>`; }).join('') +
+    `<div class="mut">Pts = puntos: cada duelo ganado vale 1 y ganarlo siendo capitán vale 2. G, E, P = duelos ganados, empatados y perdidos. DG = diferencia de goles (el marcador de cada duelo cuenta como goles) y desempata si hay igualdad de puntos.</div></div>`;
 
   h += `<div class="card"><h2>Duelos 1 vs 1 · ${esc(F.nombre)}</h2>` + [0,1,2,3].map(i => {
-    const sc = T.n[i] || T.n[i+4] ? `${T.t[i]} - ${T.t[i+4]}` : '· - ·';
-    return `<div class="duel"><span class="${T.d[i]===1?'w':''}">${nm(F,i)}</span><b>${sc}</b><span class="${T.d[i]===-1?'w':''}">${nm(F,i+4)}</span></div>`; }).join('') + `<div class="mut" style="margin-top:6px">El marcador de cada duelo cuenta como goles: es la suma de los puntos del prode de cada uno en la fecha.</div></div>`;
+    const sc = T.n[i] || T.n[i+4] ? `${T.t[i]} - ${T.t[i+4]}${cap(F,i) && T.d[i] ? '<small>(vale 2)</small>' : ''}` : '· - ·';
+    return `<div class="duel"><span class="${T.d[i]===1?'w':''}">${nm(F,i)}</span><b>${sc}</b><span class="${T.d[i]===-1?'w':''}">${nm(F,i+4)}</span></div>`; }).join('') + `<div class="mut" style="margin-top:6px">El marcador de cada duelo cuenta como goles: es la suma de los puntos del prode de cada uno en la fecha. Ganar un duelo vale 1 punto y ganarlo siendo capitán vale 2 (se ve entre paréntesis). Si empatan en puntos, define la diferencia de gol.</div><div class="bar" style="margin-top:8px"><button data-a="cp">Copiar resultado</button></div></div>`;
 
   if(!F.partidos.length) h += `<div class="card mut">Todavía no hay partidos en esta fecha.</div>`;
   h += F.partidos.map((m,i) => {
@@ -355,7 +375,7 @@ document.addEventListener('change', e => {
   const t = e.target, d = t.dataset; if(!canEdit || !d.t || t.classList.contains('s')) return;
   const F = S.fechas[fi], v = t.value;
   if(d.t==='fn') F.nombre = v; if(d.t==='rv') F.rival = v; if(d.t==='rj') F.jug[d.j] = v; if(d.t==='q') S.qpr[d.j] = v;
-  if(d.t==='cq') F.cap[0] = t.checked ? +d.j : -1; if(d.t==='cr') F.cap[1] = t.checked ? +d.j : -1;
+  if(d.t==='cd') F.cap = t.checked ? [+d.j, +d.j] : [-1,-1];
   if(d.t==='l') F.partidos[d.m].l = v; if(d.t==='v') F.partidos[d.m].v = v;
   save(); render();
 });
@@ -366,6 +386,7 @@ document.addEventListener('click', e => {
   if(d.sj !== undefined){ sj = +d.sj; render(); return; }
   if(d.a === 'tog'){ if(!canEdit && !loaded){ alert('No hay conexión con la base de datos: por ahora no se puede editar.\n' + err); return; } canEdit = !canEdit; qopen = false; render(); return; }
   if(d.a === 'csv'){ descargarCSV(); return; }
+  if(d.a === 'cp'){ copiar(b); return; }
   if(!canEdit) return;
   const F = S.fechas[fi];
   if(d.a === 'bk'){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); a.download = 'qpr-prode.json'; a.click(); return; }
