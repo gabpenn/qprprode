@@ -68,7 +68,8 @@ input.n,input.t,textarea{font-size:16px!important}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--r);animation:lv 1.2s infinite}
 .live input{margin:0}.live-dot{color:var(--r);animation:lv 1.2s infinite}
 @keyframes lv{50%{opacity:.25}}
-.lvr{margin-bottom:8px}
+.lvr{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:8px}
+.fin{display:inline-flex;align-items:center;background:#10261a;border:1px solid #1f6b3a;color:#7ee2a0;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;letter-spacing:.5px}
 </style></head>
 <body><div class="w">
 <header><div class="lg"><img src="logo.png" alt="QPR"></div><div><h1>QPR · PRODE</h1><small id="modo"></small></div></header>
@@ -194,7 +195,7 @@ function textoDuelos(F){
   const T = ftot(F), N = NN(F);
   const lin = [0,1,2,3].map(i => T.d[i] === null ? N[i] + ' vs ' + N[i+4] + ': sin datos' :
     N[i] + (cap(F,i) ? ' (C)' : '') + ' ' + T.t[i] + ' - ' + T.t[i+4] + ' ' + N[i+4] + (cap(F,i+4) ? ' (C)' : '') + (T.d[i]===1 ? ' ✔' : T.d[i]===-1 ? ' ✘' : ' =') + (cap(F,i) && T.d[i] ? ' (vale 2)' : ''));
-  return F.nombre + ' · QPR ' + T.a + ' - ' + T.b + ' ' + F.rival + des(F,T) + (T.e ? ' (' + T.e + (T.e>1 ? ' empates)' : ' empate)') : '') + (F.cerrada ? ' · final' : vivo(F) ? ' · EN VIVO' : ' · en juego') + '\n' + lin.join('\n');
+  return 'QPR ' + T.a + ' - ' + T.b + ' ' + F.rival + des(F,T) + (T.e ? ' (' + T.e + (T.e>1 ? ' empates)' : ' empate)') : '') + (F.cerrada ? ' · final' : vivo(F) ? ' · EN VIVO' : ' · en juego') + '\n\n' + lin.join('\n');
 }
 async function copiar(b){
   const txt = textoDuelos(S.fechas[fi]);
@@ -355,7 +356,8 @@ function render(){
   h += F.partidos.map((m,i) => {
     const sc = ed ? si('r',i,0,m.r) : (ok(m.r[0])&&ok(m.r[1]) ? `${m.r[0]} - ${m.r[1]}` : 'vs');
     const hd = ed ? `${ti('l',0,m.l,i)}<span class="sc">${sc}</span>${ti('v',0,m.v,i)}` : `<span>${esc(m.l)}</span><span class="sc">${sc}</span><span>${esc(m.v)}</span>`;
-    const lv = ed ? `<label class="ck live"><input type="checkbox" data-t="lv" data-m="${i}" ${m.live?'checked':''}> EN VIVO</label>` : (m.live ? '<span class="live"><i></i>EN VIVO</span>' : '');
+    const fin = !m.live && ok(m.r[0]) && ok(m.r[1]) ? '<span class="fin">✓ FINALIZADO</span>' : '';
+    const lv = ed ? `<label class="ck live"><input type="checkbox" data-t="lv" data-m="${i}" ${m.live?'checked':''}> EN VIVO</label>${fin}` : (m.live ? '<span class="live"><i></i>EN VIVO</span>' : fin);
     const cells = J.map(j => { const p = m.p[j] || [null,null], x = ptsm(m.r, p);
       return `<div class="pc ${j<4?'q':'v'}">${nm(F,j)}` + (ed ? `<div>${si('p',i,j,p)}</div>` : `<b>${ok(p[0])&&ok(p[1])?p[0]+'-'+p[1]:'-'}</b>`) + (x===null?'':`<span class="bd bd${x}">${x}</span>`) + `</div>`; }).join('');
     return `<div class="card">${lv ? `<div class="lvr">${lv}</div>` : ''}<div class="mh">${hd}</div><div class="pg">${cells}</div>${ed?`<div class="bar" style="margin-top:8px"><button data-a="dm" data-m="${i}">Borrar partido</button></div>`:''}</div>`;
