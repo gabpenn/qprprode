@@ -79,7 +79,7 @@ input.n,input.t,textarea{font-size:16px!important}
 const CFG = { url: 'https://rpyzpayckrmiecklsbgk.supabase.co', key: 'sb_publishable_cP7uDQa8enbWpppDEmCX6w__44h6mP-' };
 const VER = 'v4';
 const J = [0,1,2,3,4,5,6,7];
-let S, ver = 0, fi = 0, vista = 'res', sj = -1, qopen = false, canEdit = false, loaded = false, dirty = false, saving = false, estado = '', err = '', lastOk = null, tm;
+let S, ver = 0, fi = 0, vista = 'res', sj = -1, sim = {}, qopen = false, canEdit = false, loaded = false, dirty = false, saving = false, estado = '', err = '', lastOk = null, tm;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ok = x => x !== null && x !== undefined && x !== '' && !isNaN(x);
@@ -130,7 +130,7 @@ function pintar(){
 }
 async function poll(){
   if(!CFG.url || dirty || saving || (canEdit && qopen)) return;
-  const a = document.activeElement; if(a && a.classList && a.classList.contains('s')) return;
+  const a = document.activeElement; if(a && a.classList && (a.classList.contains('s') || a.classList.contains('sm'))) return;
   if(await cargar()) render(); else pintar();
 }
 
@@ -321,14 +321,91 @@ function statsHtml(){
   return h;
 }
 
+/* ---------- escenarios: qué pasaría si ---------- */
+const sgs = (m,s) => s===0 ? 'gana ' + m.l : s===1 ? 'empatan' : 'gana ' + m.v;
+const chipsHtml = () => `<div class="tabs">` + S.fechas.map((f,i) => `<button data-f="${i}" class="${i===fi?'on':''}">${esc(f.nombre)}${vivo(f)?' <span class="live-dot">●</span>':''}</button>`).join('') + `</div>`;
+function escData(F){
+  const fini = [], open = [];
+  F.partidos.forEach((m,i) => (ok(m.r[0]) && ok(m.r[1]) && !m.live ? fini : open).push(i));
+  const base = Array(8).fill(0);
+  fini.forEach(i => { const m = F.partidos[i]; J.forEach(j => { const x = ptsm(m.r, m.p[j]); if(x !== null) base[j] += x; }); });
+  const dec = [0,1,2,3].map(i => F.partidos.some(m => hp(m.p[i]) || hp(m.p[i+4])));
+  return {open, base, dec};
+}
+function clases(m){
+  const sg = (a,b) => a>b ? 0 : a===b ? 1 : 2, seen = {}, cl = [];
+  J.forEach(j => { const p = m.p[j]; if(hp(p)){ const r = [+p[0], +p[1]], k = r[0]+'-'+r[1]; if(!seen[k]){ seen[k] = 1; cl.push({sg:sg(r[0],r[1]), r, tx:k}); } } });
+  [0,1,2].forEach(s => { let r; for(let k = s===1 ? 0 : 1; ; k++){ r = s===0 ? [k,0] : s===1 ? [k,k] : [0,k]; if(!seen[r[0]+'-'+r[1]]) break; } cl.push({sg:s, r, tx:null}); });
+  cl.forEach(c => { c.d = J.map(j => ptsm(c.r, m.p[j])); });
+  return cl;
+}
+function resF(F, t, dec){
+  let a = 0, b = 0, dg = 0;
+  for(let i=0;i<4;i++){ if(!dec[i]) continue; const df = t[i]-t[i+4]; dg += df; const pv = cap(F,i) ? 2 : 1; if(df>0) a += pv; else if(df<0) b += pv; }
+  return {a, b, dg, val:(a-b)*1000+dg};
+}
+function escenarios(F){
+  const D = escData(F), O = D.open.map(i => ({i, m:F.partidos[i], cl:clases(F.partidos[i])}));
+  const total = O.reduce((x,o) => x*o.cl.length, 1);
+  if(total > 800000) return {D, O, total, demasiado:true};
+  const grupos = {}, idx = Array(O.length).fill(0), t = D.base.slice(); let gana = 0;
+  (function rec(k){
+    if(k === O.length){
+      const r = resF(F, t, D.dec), key = idx.map((c,q) => O[q].cl[c].sg).join('');
+      const g = grupos[key] || (grupos[key] = {key, best:null, worst:null});
+      if(r.val > 0) gana++;
+      if(!g.best || r.val > g.best.val) g.best = {...r, idx:idx.slice(), t:t.slice()};
+      if(!g.worst || r.val < g.worst.val) g.worst = {...r, idx:idx.slice(), t:t.slice()};
+      return;
+    }
+    for(let c = 0; c < O[k].cl.length; c++){ idx[k] = c; const d = O[k].cl[c].d; for(let j=0;j<8;j++) t[j] += d[j]; rec(k+1); for(let j=0;j<8;j++) t[j] -= d[j]; }
+  })(0);
+  const G = Object.values(grupos);
+  return {D, O, total, gana, grupos:G, best:G.map(g => g.best).reduce((x,y) => y.val > x.val ? y : x), worst:G.map(g => g.worst).reduce((x,y) => y.val < x.val ? y : x)};
+}
+function escHtml(){
+  const F = S.fechas[fi], h0 = chipsHtml();
+  if(F.cerrada) return h0 + `<div class="card mut">Esta fecha está cerrada: ya no hay escenarios. Elegí otra fecha.</div>`;
+  const E = escenarios(F);
+  if(!E.O.length) return h0 + `<div class="card mut">No quedan partidos abiertos en esta fecha: el resultado ya está definido.</div>`;
+  if(E.demasiado) return h0 + `<div class="card mut">Quedan ${E.O.length} partidos abiertos y hay demasiadas combinaciones para calcularlas. Cuando queden menos partidos abiertos se puede.</div>`;
+  const T = ftot(F), q = e => `QPR ${e.a} - ${e.b} ${esc(F.rival)}`, gana = e => e.val>0 ? 'gana QPR' : e.val<0 ? 'gana '+esc(F.rival) : 'empate';
+  const cl = (o,c) => c.tx ? c.tx : 'otro (' + sgs(o.m,c.sg) + ')';
+  const lista = e => E.O.map((o,k) => `<div class="pl"><span>${esc(o.m.l)} - ${esc(o.m.v)}</span><b>${esc(cl(o,o.cl[e.idx[k]]))}</b></div>`).join('');
+  const duelos = e => [0,1,2,3].filter(i => E.D.dec[i]).map(i => { const df = e.t[i]-e.t[i+4]; return `<div class="duel"><span class="${df>0?'w':''}">${nm(F,i)}</span><b>${e.t[i]} - ${e.t[i+4]}</b><span class="${df<0?'w':''}">${nm(F,i+4)}</span></div>`; }).join('');
+  const bloque = (tit, e, nota) => `<div class="card"><h2>${tit}</h2><div style="text-align:center;font-weight:800;font-size:20px">${q(e)}</div><div class="mut" style="text-align:center;margin-bottom:8px">${gana(e)}</div>${lista(e)}<div style="margin-top:8px">${duelos(e)}</div>${nota ? `<div class="mut" style="margin-top:6px">${nota}</div>` : ''}</div>`;
+  const n = E.O.length;
+  let h = h0 + `<div class="card"><h2>Cómo estamos</h2><div style="text-align:center;font-weight:800;font-size:20px">QPR ${T.a} - ${T.b} ${esc(F.rival)}</div><div class="mut" style="text-align:center">Quedan ${n} partido${n>1?'s':''} abierto${n>1?'s':''} (${E.O.filter(o => o.m.live).length} en vivo). Se probaron ${E.total} combinaciones de resultados y en ${E.gana} ganamos. No son probabilidades: todas las combinaciones pesan igual.</div></div>`;
+  h += bloque('Escenario ideal', E.best, E.best.val>0 ? 'Es el mejor caso posible con los pronósticos que ya están cargados.' : 'Ni en el mejor caso alcanza para ganar con los pronósticos cargados.');
+  const G = [[],[],[]]; E.grupos.forEach(g => G[g.worst.val>0 ? 0 : g.best.val>0 ? 1 : 2].push(g));
+  G[0].sort((x,y) => y.worst.val-x.worst.val); G[1].sort((x,y) => y.best.val-x.best.val);
+  const fila = g => `<div class="pl"><span>${E.O.map((o,k) => esc(sgs(o.m,+g.key[k]))).join(' · ')}</span><b>${g.worst.a}-${g.worst.b}${g.worst.a===g.best.a && g.worst.b===g.best.b ? '' : ' a ' + g.best.a + '-' + g.best.b}</b></div>`;
+  const sec = (tit, arr, nota) => arr.length ? `<div class="card"><h2>${tit} (${arr.length})</h2>${arr.slice(0,12).map(fila).join('')}${arr.length>12 ? `<div class="mut">y ${arr.length-12} más</div>` : ''}<div class="mut" style="margin-top:6px">${nota}</div></div>` : '';
+  h += sec('Si pasa esto, ganamos seguro', G[0], 'Gana QPR sin importar el marcador exacto. El número es el resultado de la fecha (QPR - rival), del peor al mejor caso.');
+  h += sec('Si pasa esto, ganamos solo con el marcador justo', G[1], 'Depende del marcador exacto de los partidos (3 puntos del prode en vez de 1). Resultado de la fecha del peor al mejor caso.');
+  if(G[2].length) h += `<div class="card mut">${G[2].length} de ${E.grupos.length} combinaciones de ganador o empate no nos alcanzan, pase lo que pase con los marcadores.</div>`;
+  h += bloque('Peor escenario', E.worst, '');
+  const S2 = E.D.base.slice(); let usados = 0;
+  E.O.forEach(o => { const v = sim[fi+'-'+o.i]; if(v){ usados++; J.forEach(j => { S2[j] += ptsm(v, o.m.p[j]); }); } });
+  const rs = resF(F, S2, E.D.dec);
+  h += `<div class="card"><h2>Simulador: poné resultados y mirá qué pasa</h2>` + E.O.map(o => { const v = sim[fi+'-'+o.i] || [null,null];
+    return `<div class="mh"><span>${esc(o.m.l)}</span><input class="n sm" inputmode="numeric" enterkeyhint="done" autocomplete="off" onfocus="this.select()" placeholder="-" data-i="${o.i}" data-k="sim-${o.i}" value="${ok(v[0])&&ok(v[1])?v[0]+'-'+v[1]:''}"><span>${esc(o.m.v)}</span></div>`; }).join('') +
+    (usados ? `<div style="text-align:center;font-weight:800;font-size:20px">${q(rs)}</div><div class="mut" style="text-align:center;margin-bottom:8px">${gana(rs)}</div>${duelos({t:S2})}` : `<div class="mut">Escribí un resultado como 21 para ver cómo quedaría la fecha. Los partidos sin resultado cuentan como sin jugar.</div>`) +
+    `<div class="bar" style="margin-top:8px"><button data-a="simb">Poner el escenario ideal</button><button data-a="simc">Borrar</button></div></div>`;
+  return h;
+}
+
 function render(){
   $('fab').textContent = canEdit ? 'Salir de admin' : '✏️ Admin'; $('fab').className = canEdit ? 'on' : '';
   const old = {}; document.querySelectorAll('[data-row]').forEach(e => old[e.dataset.row] = e.getBoundingClientRect().top);
   const ak = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
   if(fi >= S.fechas.length) fi = S.fechas.length-1;
   const F = S.fechas[fi], T = ftot(F), ed = canEdit && !F.cerrada;
-  let h = `<div class="nav"><button data-v="res" class="${vista==='res'?'on':''}">Resultados</button><button data-v="stats" class="${vista==='stats'?'on':''}">Stats</button></div>`;
+  let h = `<div class="nav"><button data-v="res" class="${vista==='res'?'on':''}">Resultados</button><button data-v="stats" class="${vista==='stats'?'on':''}">Stats</button><button data-v="esc" class="${vista==='esc'?'on':''}">Escenarios</button></div>`;
   if(vista === 'stats'){ $('app').innerHTML = h + statsHtml(); pintar(); return; }
+  if(vista === 'esc'){ $('app').innerHTML = h + escHtml(); pintar();
+    if(ak){ const el = document.querySelector(`[data-k="${ak}"]`); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(x){} } }
+    return; }
 
   if(canEdit){
     h += `<div class="card"><h2>Panel admin${F.cerrada?' · fecha cerrada':''}</h2>`;
@@ -382,6 +459,11 @@ document.addEventListener('input', e => {
   save(); render();
   if(/^\d\d$/.test(raw)){ const nx = document.querySelectorAll('input.s')[i+1]; if(nx){ nx.focus(); nx.select(); } }
 });
+document.addEventListener('input', e => {
+  const t = e.target; if(!t.classList || !t.classList.contains('sm')) return;
+  const raw = t.value.trim(), v = raw === '' ? null : sp(raw); if(raw !== '' && !v) return;
+  sim[fi+'-'+t.dataset.i] = v; render();
+});
 document.addEventListener('keydown', e => {
   if(e.key !== 'Enter' || !e.target.classList || !e.target.classList.contains('s')) return;
   const all = [...document.querySelectorAll('input.s')], nx = all[all.indexOf(e.target)+1];
@@ -404,6 +486,8 @@ document.addEventListener('click', e => {
   if(d.a === 'tog'){ if(!canEdit && !loaded){ alert('No hay conexión con la base de datos: por ahora no se puede editar.\n' + err); return; } canEdit = !canEdit; qopen = false; render(); return; }
   if(d.a === 'csv'){ descargarCSV(); return; }
   if(d.a === 'cp'){ copiar(b); return; }
+  if(d.a === 'simc'){ Object.keys(sim).forEach(k => { if(k.startsWith(fi+'-')) delete sim[k]; }); render(); return; }
+  if(d.a === 'simb'){ const E = escenarios(S.fechas[fi]); if(E.best){ E.O.forEach((o,k) => { sim[fi+'-'+o.i] = o.cl[E.best.idx[k]].r.slice(); }); } render(); return; }
   if(!canEdit) return;
   const F = S.fechas[fi];
   if(d.a === 'bk'){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); a.download = 'qpr-prode.json'; a.click(); return; }
