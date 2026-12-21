@@ -4,7 +4,7 @@
 <title>QPR · Prode</title>
 <link rel="icon" href="logo.png">
 <style>
-:root{--bg:#0a1020;--c:#121b30;--c2:#18233d;--bd:#22304f;--t:#eef2fa;--m:#8b98b5;--bl:#2f7be0;--g:#22c55e;--y:#f5b301;--r:#ef4444}
+:root{--bg:#0a1020;--c:#121b30;--c2:#18233d;--bd:#22304f;--t:#eef2fa;--m:#8b98b5;--bl:#2f7be0;--g:#22c55e;--y:#f5b301;--r:#ef4444;--rv:#e0485a}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(1100px 500px at 50% -120px,#12306a 0,var(--bg) 70%) no-repeat var(--bg);color:var(--t);font:15px/1.35 system-ui,sans-serif;min-height:100vh}
 .w{max-width:760px;margin:auto;padding:14px 14px 90px}
@@ -44,7 +44,7 @@ button{font:inherit;color:var(--t);background:var(--c2);border:1px solid var(--b
 .sc{background:var(--bg);border-radius:10px;padding:4px 14px;font-size:22px;min-width:84px;text-align:center}
 .pg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pc{background:var(--c2);border-radius:10px;padding:6px 3px;text-align:center;font-size:12px;color:var(--m);border-top:2px solid var(--bl)}
-.pc.v{border-top-color:#e8833a}
+.pc.v{border-top-color:var(--rv)}
 .pc b{display:block;color:var(--t);font-size:16px;margin:3px 0}
 .bd{display:inline-block;min-width:22px;border-radius:99px;font-weight:800;font-size:12px;padding:1px 7px;color:#000}
 .bd3{background:var(--g)}.bd1{background:var(--y)}.bd0{background:var(--r);color:#fff}
@@ -68,8 +68,14 @@ input.n,input.t,textarea{font-size:16px!important}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--r);animation:lv 1.2s infinite}
 .live input{margin:0}.live-dot{color:var(--r);animation:lv 1.2s infinite}
 @keyframes lv{50%{opacity:.25}}
-.lvr{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:8px}
+.lvr{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .fin{display:inline-flex;align-items:center;background:#10261a;border:1px solid #1f6b3a;color:#7ee2a0;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;letter-spacing:.5px}
+.pbar{display:flex;height:24px;border-radius:99px;overflow:hidden;background:var(--c2);margin:8px 0}
+.pbar i{display:block;height:100%;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.plab{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:800}
+.plab span{color:var(--m);font-size:12px;font-weight:600}
+.seg{text-align:center;font-weight:800;margin:10px 0 4px}
+.ago{font-size:12px;color:var(--m)}.ago.viejo{color:var(--y)}
 </style></head>
 <body><div class="w">
 <header><div class="lg"><img src="logo.png" alt="QPR"></div><div><h1>QPR · PRODE</h1><small id="modo"></small></div></header>
@@ -94,8 +100,17 @@ function norm(d){
 /* ---------- base de datos (conexión directa, sin librerías) ---------- */
 const H = () => { const h = {apikey:CFG.key, 'Content-Type':'application/json'}; if(CFG.key.startsWith('eyJ')) h.Authorization = 'Bearer '+CFG.key; return h; };
 const URLP = () => CFG.url.replace(/\/+$/,'') + '/rest/v1/prode?id=eq.1';
+let off = 0;
+const nowS = () => Date.now() + off;
+const sync = r => { try{ const d = r.headers.get('date'); if(d){ const v = Date.parse(d); if(!isNaN(v)) off = v - Date.now(); } }catch(e){} };
+function agoTxt(t){
+  const s = Math.max(0, Math.round((nowS()-t)/1000)), m = Math.floor(s/60), h = Math.floor(m/60);
+  const w = s < 1 ? 'ahora' : 'hace ' + (s < 60 ? s + (s===1 ? ' segundo' : ' segundos') : m < 60 ? m + (m===1 ? ' minuto' : ' minutos') : h + (h===1 ? ' hora' : ' horas'));
+  return 'actualizado ' + w + (s > 300 ? ' · puede estar desfasado' : '');
+}
+const ago = m => m.live && m.t ? `<span class="ago${nowS()-m.t>300000?' viejo':''}" data-ago="${m.t}">${agoTxt(m.t)}</span>` : '';
 async function leer(){
-  const r = await fetch(URLP() + '&select=data,version', {headers:H(), cache:'no-store'});
+  const r = await fetch(URLP() + '&select=data,version', {headers:H(), cache:'no-store'}); sync(r);
   if(!r.ok) throw new Error('lectura ' + r.status + ' ' + (await r.text()).slice(0,140));
   const a = await r.json(); if(!a.length) throw new Error('falta la fila inicial, correr el SQL');
   return a[0];
@@ -113,7 +128,7 @@ async function persist(){
   try{
     if(!CFG.url){ localStorage.setItem('prode', JSON.stringify(S)); estado = 'Guardado solo en este navegador'; }
     else{
-      const r = await fetch(URLP() + '&version=eq.' + ver, {method:'PATCH', headers:{...H(), Prefer:'return=representation'}, body:JSON.stringify({data:S, version:ver+1, updated_at:new Date().toISOString()})});
+      const r = await fetch(URLP() + '&version=eq.' + ver, {method:'PATCH', headers:{...H(), Prefer:'return=representation'}, body:JSON.stringify({data:S, version:ver+1, updated_at:new Date().toISOString()})}); sync(r);
       if(!r.ok) throw new Error('guardado ' + r.status + ' ' + (await r.text()).slice(0,140));
       const a = await r.json();
       if(!a.length){ const x = await leer(); ver = x.version; S = norm(x.data); dirty = false; estado = 'Otra persona guardó justo antes: se cargó lo último, repetí tu cambio'; render(); }
@@ -195,7 +210,7 @@ function textoDuelos(F){
   const T = ftot(F), N = NN(F);
   const lin = [0,1,2,3].map(i => T.d[i] === null ? N[i] + ' vs ' + N[i+4] + ': sin datos' :
     N[i] + (cap(F,i) ? ' (C)' : '') + ' ' + T.t[i] + ' - ' + T.t[i+4] + ' ' + N[i+4] + (cap(F,i+4) ? ' (C)' : '') + (T.d[i]===1 ? ' ✔' : T.d[i]===-1 ? ' ✘' : ' =') + (cap(F,i) && T.d[i] ? ' (vale 2)' : ''));
-  return 'QPR ' + T.a + ' - ' + T.b + ' ' + F.rival + des(F,T) + (T.e ? ' (' + T.e + (T.e>1 ? ' empates)' : ' empate)') : '') + (F.cerrada ? ' · final' : vivo(F) ? ' · EN VIVO' : ' · en juego') + '\n\n' + lin.join('\n');
+  return 'QPR ' + T.a + ' - ' + T.b + ' ' + F.rival + des(F,T) + (T.e ? ' (' + T.e + (T.e>1 ? ' empates)' : ' empate)') : '') + (F.cerrada ? ' · final' : vivo(F) ? ' · EN VIVO' : ' · en juego') + (seguroF(F)===1 ? ' · victoria asegurada' : seguroF(F)===-1 ? ' · derrota asegurada' : '') + '\n\n' + lin.join('\n');
 }
 async function copiar(b){
   const txt = textoDuelos(S.fechas[fi]);
@@ -270,7 +285,7 @@ function aplicar(txt){
     const real = /^(real|oficial)$/i.test(h), hl = h.toLowerCase().trim(), j = N.indexOf(hl) >= 0 ? N.indexOf(hl) : Nold.indexOf(hl);
     if(!real && j < 0){ mal.push(h); return; }
     while(F.partidos.length < a.length) F.partidos.push({l:'Local', v:'Visitante', r:[null,null], p:[]});
-    a.forEach((v,i) => { if(real) F.partidos[i].r = v || [null,null]; else F.partidos[i].p[j] = v; });
+    a.forEach((v,i) => { if(real){ const nv = v || [null,null]; if(JSON.stringify(F.partidos[i].r) !== JSON.stringify(nv)) F.partidos[i].t = nowS(); F.partidos[i].r = nv; } else F.partidos[i].p[j] = v; });
   });
   return mal;
 }
@@ -294,7 +309,7 @@ function grupoHtml(A, R){
     `<div class="mut">Ex = resultados exactos, Ac = acertó ganador o empate, Fa = fallos. Efec. = puntos sobre el máximo posible. Racha = mejor racha seguida acertando.</div></div>`;
   h += `<div class="card"><h2>Fechas</h2>` + S.fechas.map(F => {
     const T = ftot(F); let gf = 0, gc = 0; T.d.forEach((d,i) => { if(d !== null){ gf += T.t[i]; gc += T.t[i+4]; } });
-    return `<div class="pl"><span>${esc(F.nombre)} · vs ${esc(F.rival)}${F.cerrada?'<span class="cl">cerrada</span>':''}<br><span class="mut">goles ${gf} - ${gc}</span></span><b>${T.has ? T.a+' - '+T.b+pr(T) : '·'}</b></div>`; }).join('') +
+    return `<div class="pl"><span>${esc(F.nombre)} · vs ${esc(F.rival)}${F.cerrada?'<span class="cl">cerrada</span>':''}<br><span class="mut">goles ${gf} - ${gc}</span></span><b>${T.has ? T.a+' - '+T.b+pr(T)+mk(F) : '·'}</b></div>`; }).join('') +
     `</div><div class="card"><h2>Recolección de datos</h2><div class="mut" style="margin-bottom:8px">Baja todos los pronósticos y resultados, una fila por jugador y partido, para abrirlos en Excel o Google Sheets.</div><button data-a="csv">Descargar datos (CSV)</button></div>`;
   return h;
 }
@@ -333,9 +348,11 @@ function escData(F){
   return {open, base, dec};
 }
 function clases(m){
-  const sg = (a,b) => a>b ? 0 : a===b ? 1 : 2, seen = {}, cl = [];
-  J.forEach(j => { const p = m.p[j]; if(hp(p)){ const r = [+p[0], +p[1]], k = r[0]+'-'+r[1]; if(!seen[k]){ seen[k] = 1; cl.push({sg:sg(r[0],r[1]), r, tx:k}); } } });
-  [0,1,2].forEach(s => { let r; for(let k = s===1 ? 0 : 1; ; k++){ r = s===0 ? [k,0] : s===1 ? [k,k] : [0,k]; if(!seen[r[0]+'-'+r[1]]) break; } cl.push({sg:s, r, tx:null}); });
+  const sg = (a,b) => a>b ? 0 : a===b ? 1 : 2, seen = {}, cnt = {}, cl = [], dec = 0.35;
+  const live = m.live && ok(m.r[0]) && ok(m.r[1]), ca = live ? +m.r[0] : 0, cb = live ? +m.r[1] : 0, dk = live ? dec : 1;
+  J.forEach(j => { const p = m.p[j]; if(hp(p)){ const k = (+p[0])+'-'+(+p[1]); cnt[k] = (cnt[k]||0)+1; } });
+  Object.keys(cnt).forEach(k => { const r = k.split('-').map(Number); seen[k] = 1; if(r[0] >= ca && r[1] >= cb) cl.push({sg:sg(r[0],r[1]), r, tx:k, w:(1+cnt[k])*Math.pow(dk,(r[0]-ca)+(r[1]-cb))}); });
+  [0,1,2].forEach(s => { for(let e = 0; e <= 14; e++){ let f = null; for(let x = 0; x <= e && !f; x++){ const r = [ca+x, cb+e-x]; if(sg(r[0],r[1]) === s && !seen[r[0]+'-'+r[1]]) f = r; } if(f){ cl.push({sg:s, r:f, tx:null, w:2*Math.pow(dk,e)}); break; } } });
   cl.forEach(c => { c.d = J.map(j => ptsm(c.r, m.p[j])); });
   return cl;
 }
@@ -344,29 +361,61 @@ function resF(F, t, dec){
   for(let i=0;i<4;i++){ if(!dec[i]) continue; const df = t[i]-t[i+4]; dg += df; const pv = cap(F,i) ? 2 : 1; if(df>0) a += pv; else if(df<0) b += pv; }
   return {a, b, dg, val:(a-b)*1000+dg};
 }
-function escenarios(F){
+function escenarios(F, lim){
   const D = escData(F), O = D.open.map(i => ({i, m:F.partidos[i], cl:clases(F.partidos[i])}));
   const total = O.reduce((x,o) => x*o.cl.length, 1);
-  if(total > 800000) return {D, O, total, demasiado:true};
-  const grupos = {}, idx = Array(O.length).fill(0), t = D.base.slice(); let gana = 0;
-  (function rec(k){
+  if(total > (lim || 800000)) return {D, O, total, demasiado:true};
+  const grupos = {}, idx = Array(O.length).fill(0), t = D.base.slice(); let gana = 0, tw = 0, pw = 0, pd = 0, pl = 0;
+  (function rec(k, wt){
     if(k === O.length){
       const r = resF(F, t, D.dec), key = idx.map((c,q) => O[q].cl[c].sg).join('');
       const g = grupos[key] || (grupos[key] = {key, best:null, worst:null});
-      if(r.val > 0) gana++;
+      tw += wt; if(r.val > 0){ gana++; pw += wt; } else if(r.val < 0) pl += wt; else pd += wt;
       if(!g.best || r.val > g.best.val) g.best = {...r, idx:idx.slice(), t:t.slice()};
       if(!g.worst || r.val < g.worst.val) g.worst = {...r, idx:idx.slice(), t:t.slice()};
       return;
     }
-    for(let c = 0; c < O[k].cl.length; c++){ idx[k] = c; const d = O[k].cl[c].d; for(let j=0;j<8;j++) t[j] += d[j]; rec(k+1); for(let j=0;j<8;j++) t[j] -= d[j]; }
-  })(0);
+    for(let c = 0; c < O[k].cl.length; c++){ idx[k] = c; const cc = O[k].cl[c], d = cc.d; for(let j=0;j<8;j++) t[j] += d[j]; rec(k+1, wt*cc.w); for(let j=0;j<8;j++) t[j] -= d[j]; }
+  })(0, 1);
   const G = Object.values(grupos);
-  return {D, O, total, gana, grupos:G, best:G.map(g => g.best).reduce((x,y) => y.val > x.val ? y : x), worst:G.map(g => g.worst).reduce((x,y) => y.val < x.val ? y : x)};
+  return {D, O, total, gana, p:{a:pw/tw, e:pd/tw, b:pl/tw}, grupos:G, best:G.map(g => g.best).reduce((x,y) => y.val > x.val ? y : x), worst:G.map(g => g.worst).reduce((x,y) => y.val < x.val ? y : x)};
+}
+const EC = {};
+function escM(F, lim){
+  const key = lim + '|' + JSON.stringify([F.cap, F.partidos.map(m => [m.r, m.p, m.live ? 1 : 0])]);
+  if(EC[key]) return EC[key];
+  if(Object.keys(EC).length > 40) Object.keys(EC).forEach(k => delete EC[k]);
+  return EC[key] = escenarios(F, lim);
+}
+function proy(F){
+  if(F.cerrada) return null;
+  const E = escM(F, 100000);
+  if(E.demasiado || !E.O.length) return null;
+  return {seguro:E.worst.val>0 ? 1 : E.best.val<0 ? -1 : 0, p:E.p, n:E.O.length};
+}
+const seguroF = F => { const P = proy(F); return P ? P.seguro : 0; };
+const mk = F => { const s = seguroF(F); return s===1 ? ' ✔' : s===-1 ? ' ✘' : ''; };
+function estadoF(F, T, P){
+  if(!T.has) return 'Sin duelos definidos';
+  const quien = T.w===1 ? 'QPR' : T.w===-1 ? esc(F.rival) : '';
+  const abierta = !F.cerrada && F.partidos.some(m => m.live || !(ok(m.r[0]) && ok(m.r[1])));
+  if(!abierta) return quien ? 'Gana ' + quien : 'Empate';
+  if(P && P.seguro===1) return '✔ Victoria asegurada';
+  if(P && P.seguro===-1) return '✘ Derrota asegurada';
+  return quien ? 'Va ganando ' + quien : 'Empate por ahora';
+}
+const lastBar = {};
+function barra(E, F){
+  const pa = Math.round(E.p.a*100), pe = Math.round(E.p.e*100), pv = Math.max(0, 100-pa-pe), prev = lastBar[fi] || [50,0,50];
+  lastBar[fi] = [pa,pe,pv];
+  const seg = E.worst.val>0 ? '✔ Victoria proyectada: con lo que queda abierto ya no se puede dar vuelta.' : E.best.val<0 ? '✘ Derrota proyectada: con lo que queda abierto ya no se puede dar vuelta.' : 'Todavía se puede dar vuelta para cualquiera de los dos.';
+  return `<div class="card"><h2>Quién va ganando la fecha</h2><div class="pbar">` + [[pa,'var(--bl)'],[pe,'#6b7a99'],[pv,'var(--rv)']].map(([w,c],k) => `<i data-to="${w}" style="width:${prev[k]}%;background:${c}"></i>`).join('') +
+    `</div><div class="plab"><b style="color:var(--bl)">QPR ${pa}%</b><span>${pe ? 'Empate ' + pe + '%' : ''}</span><b style="color:var(--rv)">${esc(F.rival)} ${pv}%</b></div><div class="seg">${seg}</div><div class="mut" style="text-align:center">Estimación que mezcla los pronósticos de los 8 y lo que pasa en los partidos en vivo (un partido en vivo solo puede terminar con más goles que ahora). No es una probabilidad real, es una guía.</div></div>`;
 }
 function escHtml(){
   const F = S.fechas[fi], h0 = chipsHtml();
   if(F.cerrada) return h0 + `<div class="card mut">Esta fecha está cerrada: ya no hay escenarios. Elegí otra fecha.</div>`;
-  const E = escenarios(F);
+  const E = escM(F, 800000);
   if(!E.O.length) return h0 + `<div class="card mut">No quedan partidos abiertos en esta fecha: el resultado ya está definido.</div>`;
   if(E.demasiado) return h0 + `<div class="card mut">Quedan ${E.O.length} partidos abiertos y hay demasiadas combinaciones para calcularlas. Cuando queden menos partidos abiertos se puede.</div>`;
   const T = ftot(F), q = e => `QPR ${e.a} - ${e.b} ${esc(F.rival)}`, gana = e => e.val>0 ? 'gana QPR' : e.val<0 ? 'gana '+esc(F.rival) : 'empate';
@@ -375,7 +424,7 @@ function escHtml(){
   const duelos = e => [0,1,2,3].filter(i => E.D.dec[i]).map(i => { const df = e.t[i]-e.t[i+4]; return `<div class="duel"><span class="${df>0?'w':''}">${nm(F,i)}</span><b>${e.t[i]} - ${e.t[i+4]}</b><span class="${df<0?'w':''}">${nm(F,i+4)}</span></div>`; }).join('');
   const bloque = (tit, e, nota) => `<div class="card"><h2>${tit}</h2><div style="text-align:center;font-weight:800;font-size:20px">${q(e)}</div><div class="mut" style="text-align:center;margin-bottom:8px">${gana(e)}</div>${lista(e)}<div style="margin-top:8px">${duelos(e)}</div>${nota ? `<div class="mut" style="margin-top:6px">${nota}</div>` : ''}</div>`;
   const n = E.O.length;
-  let h = h0 + `<div class="card"><h2>Cómo estamos</h2><div style="text-align:center;font-weight:800;font-size:20px">QPR ${T.a} - ${T.b} ${esc(F.rival)}</div><div class="mut" style="text-align:center">Quedan ${n} partido${n>1?'s':''} abierto${n>1?'s':''} (${E.O.filter(o => o.m.live).length} en vivo). Se probaron ${E.total} combinaciones de resultados y en ${E.gana} ganamos. No son probabilidades: todas las combinaciones pesan igual.</div></div>`;
+  let h = h0 + barra(E, F) + `<div class="card"><h2>Cómo estamos</h2><div style="text-align:center;font-weight:800;font-size:20px">QPR ${T.a} - ${T.b} ${esc(F.rival)}</div><div class="mut" style="text-align:center">Quedan ${n} partido${n>1?'s':''} abierto${n>1?'s':''} (${E.O.filter(o => o.m.live).length} en vivo). Se probaron ${E.total} combinaciones de resultados y en ${E.gana} ganamos. Este conteo no pondera cuáles son más probables; la barra de arriba sí.</div></div>`;
   h += bloque('Escenario ideal', E.best, E.best.val>0 ? 'Es el mejor caso posible con los pronósticos que ya están cargados.' : 'Ni en el mejor caso alcanza para ganar con los pronósticos cargados.');
   const G = [[],[],[]]; E.grupos.forEach(g => G[g.worst.val>0 ? 0 : g.best.val>0 ? 1 : 2].push(g));
   G[0].sort((x,y) => y.worst.val-x.worst.val); G[1].sort((x,y) => y.best.val-x.best.val);
@@ -400,10 +449,11 @@ function render(){
   const old = {}; document.querySelectorAll('[data-row]').forEach(e => old[e.dataset.row] = e.getBoundingClientRect().top);
   const ak = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
   if(fi >= S.fechas.length) fi = S.fechas.length-1;
-  const F = S.fechas[fi], T = ftot(F), ed = canEdit && !F.cerrada;
+  const F = S.fechas[fi], T = ftot(F), ed = canEdit && !F.cerrada, PY = vista === 'res' ? proy(F) : null;
   let h = `<div class="nav"><button data-v="res" class="${vista==='res'?'on':''}">Resultados</button><button data-v="stats" class="${vista==='stats'?'on':''}">Stats</button><button data-v="esc" class="${vista==='esc'?'on':''}">Escenarios</button></div>`;
   if(vista === 'stats'){ $('app').innerHTML = h + statsHtml(); pintar(); return; }
   if(vista === 'esc'){ $('app').innerHTML = h + escHtml(); pintar();
+    document.querySelectorAll('.pbar i[data-to]').forEach(el => requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = el.dataset.to + '%'; })));
     if(ak){ const el = document.querySelector(`[data-k="${ak}"]`); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(x){} } }
     return; }
 
@@ -414,9 +464,9 @@ function render(){
     h += `<div class="bar"><button data-a="nf">+ Fecha</button>` + (F.cerrada ? `<button data-a="ab">Reabrir fecha</button>` : `<button data-a="np">+ Partido</button><button data-a="qk">Carga rápida</button><button data-a="ce">Cerrar fecha</button><button data-a="df">Borrar fecha</button>`) + `<button data-a="bk">Copia de seguridad</button></div>` + (qopen && !F.cerrada ? qhtml(F) : '') + `</div>`;
   }
 
-  h += `<div class="card hero"><div class="tm"><div class="lg"><img src="logo.png"></div>QPR</div><div class="vs"><div class="big">${T.a}<span style="opacity:.5"> : </span>${T.b}</div><small>${vivo(F)?'<span class="live-dot">●</span> EN VIVO · ':''}${esc(F.nombre)}${F.cerrada?' 🔒':''} · ${!T.has?'Sin duelos definidos':T.w===1?'Gana QPR':T.w===-1?'Gana '+esc(F.rival):'Empate'}${T.e?' · '+T.e+(T.e>1?' empates':' empate'):''}${esc(des(F,T))}</small></div><div class="tm"><div class="lg rv">${esc(F.rival.slice(0,1).toUpperCase())}</div>${esc(F.rival)}</div></div>`;
+  h += `<div class="card hero"><div class="tm"><div class="lg"><img src="logo.png"></div>QPR</div><div class="vs"><div class="big">${T.a}<span style="opacity:.5"> : </span>${T.b}</div><small>${vivo(F)?'<span class="live-dot">●</span> EN VIVO · ':''}${esc(F.nombre)}${F.cerrada?' 🔒':''} · ${estadoF(F,T,PY)}${T.e?' · '+T.e+(T.e>1?' empates':' empate'):''}${esc(des(F,T))}</small></div><div class="tm"><div class="lg rv">${esc(F.rival.slice(0,1).toUpperCase())}</div>${esc(F.rival)}</div></div>`;
 
-  h += `<div class="tabs">` + S.fechas.map((f,i) => { const t = ftot(f); return `<button data-f="${i}" class="${i===fi?'on ':''}${!t.has?'':t.w===1?'g':t.w===-1?'p':'e'}">${esc(f.nombre)}${vivo(f)?' <span class="live-dot">●</span>':''}<b>${t.has?t.a+' - '+t.b+pr(t):'·'}</b></button>`; }).join('') + `</div>`;
+  h += `<div class="tabs">` + S.fechas.map((f,i) => { const t = ftot(f); return `<button data-f="${i}" class="${i===fi?'on ':''}${!t.has?'':t.w===1?'g':t.w===-1?'p':'e'}">${esc(f.nombre)}${vivo(f)?' <span class="live-dot">●</span>':''}<b>${t.has?t.a+' - '+t.b+pr(t)+mk(f):'·'}</b></button>`; }).join('') + `</div>`;
 
   const L = lastM(), R = rank(calc()), P = L ? rank(calc(L)) : R, prev = {}; P.forEach((s,i) => prev[s.j] = i);
   let G = 0, E = 0, Pe = 0; S.fechas.forEach(f => { const t = ftot(f); if(!t.has) return; t.w===1 ? G++ : t.w===-1 ? Pe++ : E++; });
@@ -434,7 +484,7 @@ function render(){
     const sc = ed ? si('r',i,0,m.r) : (ok(m.r[0])&&ok(m.r[1]) ? `${m.r[0]} - ${m.r[1]}` : 'vs');
     const hd = ed ? `${ti('l',0,m.l,i)}<span class="sc">${sc}</span>${ti('v',0,m.v,i)}` : `<span>${esc(m.l)}</span><span class="sc">${sc}</span><span>${esc(m.v)}</span>`;
     const fin = !m.live && ok(m.r[0]) && ok(m.r[1]) ? '<span class="fin">✓ FINALIZADO</span>' : '';
-    const lv = ed ? `<label class="ck live"><input type="checkbox" data-t="lv" data-m="${i}" ${m.live?'checked':''}> EN VIVO</label>${fin}` : (m.live ? '<span class="live"><i></i>EN VIVO</span>' : fin);
+    const lv = ed ? `<label class="ck live"><input type="checkbox" data-t="lv" data-m="${i}" ${m.live?'checked':''}> EN VIVO</label>${fin}${ago(m)}` : (m.live ? '<span class="live"><i></i>EN VIVO</span>' + ago(m) : fin);
     const cells = J.map(j => { const p = m.p[j] || [null,null], x = ptsm(m.r, p);
       return `<div class="pc ${j<4?'q':'v'}">${nm(F,j)}` + (ed ? `<div>${si('p',i,j,p)}</div>` : `<b>${ok(p[0])&&ok(p[1])?p[0]+'-'+p[1]:'-'}</b>`) + (x===null?'':`<span class="bd bd${x}">${x}</span>`) + `</div>`; }).join('');
     return `<div class="card">${lv ? `<div class="lvr">${lv}</div>` : ''}<div class="mh">${hd}</div><div class="pg">${cells}</div>${ed?`<div class="bar" style="margin-top:8px"><button data-a="dm" data-m="${i}">Borrar partido</button></div>`:''}</div>`;
@@ -454,7 +504,7 @@ function render(){
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset; if(!canEdit || !t.classList.contains('s')) return;
   const raw = t.value.trim(), v = raw === '' ? [null,null] : sp(raw); if(!v) return;
-  const m = S.fechas[fi].partidos[d.m]; if(d.t === 'r') m.r = v; else m.p[d.j] = v;
+  const m = S.fechas[fi].partidos[d.m]; if(d.t === 'r'){ m.r = v; m.t = nowS(); } else m.p[d.j] = v;
   const i = [...document.querySelectorAll('input.s')].indexOf(t);
   save(); render();
   if(/^\d\d$/.test(raw)){ const nx = document.querySelectorAll('input.s')[i+1]; if(nx){ nx.focus(); nx.select(); } }
@@ -475,7 +525,7 @@ document.addEventListener('change', e => {
   if(d.t==='fn') F.nombre = v; if(d.t==='rv') F.rival = v; if(d.t==='rj') F.jug[d.j] = v; if(d.t==='q') S.qpr[d.j] = v;
   if(d.t==='cd') F.cap = t.checked ? [+d.j, +d.j] : [-1,-1];
   if(d.t==='l') F.partidos[d.m].l = v; if(d.t==='v') F.partidos[d.m].v = v;
-  if(d.t==='lv'){ const m = F.partidos[d.m]; m.live = t.checked; if(t.checked && !(ok(m.r[0]) && ok(m.r[1]))) m.r = [0,0]; }
+  if(d.t==='lv'){ const m = F.partidos[d.m]; m.live = t.checked; m.t = nowS(); if(t.checked && !(ok(m.r[0]) && ok(m.r[1]))) m.r = [0,0]; }
   save(); render();
 });
 document.addEventListener('click', e => {
@@ -487,7 +537,7 @@ document.addEventListener('click', e => {
   if(d.a === 'csv'){ descargarCSV(); return; }
   if(d.a === 'cp'){ copiar(b); return; }
   if(d.a === 'simc'){ Object.keys(sim).forEach(k => { if(k.startsWith(fi+'-')) delete sim[k]; }); render(); return; }
-  if(d.a === 'simb'){ const E = escenarios(S.fechas[fi]); if(E.best){ E.O.forEach((o,k) => { sim[fi+'-'+o.i] = o.cl[E.best.idx[k]].r.slice(); }); } render(); return; }
+  if(d.a === 'simb'){ const E = escM(S.fechas[fi], 800000); if(E.best){ E.O.forEach((o,k) => { sim[fi+'-'+o.i] = o.cl[E.best.idx[k]].r.slice(); }); } render(); return; }
   if(!canEdit) return;
   const F = S.fechas[fi];
   if(d.a === 'bk'){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); a.download = 'qpr-prode.json'; a.click(); return; }
@@ -505,6 +555,7 @@ document.addEventListener('click', e => {
 (async () => {
   await cargar(); fi = fechaInicial(); render();
   setInterval(poll, 3000);
+  setInterval(() => document.querySelectorAll('[data-ago]').forEach(el => { const t = +el.dataset.ago; el.textContent = agoTxt(t); el.classList.toggle('viejo', nowS()-t > 300000); }), 1000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) poll(); });
 })();
 </script></body></html>
