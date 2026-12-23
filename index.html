@@ -88,6 +88,8 @@ input.n,input.t,textarea{font-size:16px!important}
 .plab span{color:var(--m);font-size:12px;font-weight:600}
 .seg{text-align:center;font-weight:800;margin:10px 0 4px}
 .ago{font-size:12px;color:var(--m)}.ago.viejo{color:var(--y)}
+.duel .mid small.asg{color:var(--g)}
+.duel:has(.asg){box-shadow:inset 0 0 0 1px rgba(34,197,94,.5)}
 </style></head>
 <body><div class="w">
 <header><div class="lg"><img src="logo.png" alt="QPR"></div><div><h1>QPR · PRODE</h1><small id="modo"></small></div></header>
@@ -218,15 +220,25 @@ function pstat(j){
   o.top = Object.entries(rep).sort((a,b) => b[1]-a[1])[0] || null;
   return o;
 }
-function duelRow(F, i, a, b, d){
+function duelSeg(F){
+  if(F.cerrada) return [0,0,0,0];
+  const D = escData(F), O = D.open.map(i => clases(F.partidos[i]));
+  return [0,1,2,3].map(i => {
+    if(!D.dec[i] || !O.length) return 0;
+    let mn = D.base[i]-D.base[i+4], mx = mn;
+    O.forEach(cl => { const ds = cl.map(c => c.d[i]-c.d[i+4]); mn += Math.min(...ds); mx += Math.max(...ds); });
+    return mn > 0 ? 1 : mx < 0 ? -1 : 0;
+  });
+}
+function duelRow(F, i, a, b, d, seg){
   const lado = (j, cls, gan, perd) => `<div class="lado${cls}${gan ? ' gan' : ''}${perd ? ' perd' : ''}"><span class="av">${esc(String(NN(F)[j]).trim().slice(0,1).toUpperCase())}</span><span class="nom">${nm(F,j)}</span></div>`;
   const c = cap(F,i);
-  return `<div class="duel${c ? ' cap' : ''}">${lado(i,'',d===1,d===-1)}<div class="mid"><b>${a} - ${b}</b>${c ? '<small>CAPITANES' + (d ? ' · VALE 2' : '') + '</small>' : ''}</div>${lado(i+4,' r',d===-1,d===1)}</div>`;
+  return `<div class="duel${c ? ' cap' : ''}">${lado(i,'',d===1,d===-1)}<div class="mid"><b>${a} - ${b}</b>${c ? '<small>CAPITANES' + (d ? ' · VALE 2' : '') + '</small>' : ''}${seg ? '<small class="asg">✔ ASEGURADO</small>' : ''}</div>${lado(i+4,' r',d===-1,d===1)}</div>`;
 }
 function textoDuelos(F){
-  const T = ftot(F), N = NN(F);
+  const T = ftot(F), N = NN(F), SG = duelSeg(F);
   const lin = [0,1,2,3].map(i => T.d[i] === null ? N[i] + ' vs ' + N[i+4] + ': sin datos' :
-    N[i] + (cap(F,i) ? ' (C)' : '') + ' ' + T.t[i] + ' - ' + T.t[i+4] + ' ' + N[i+4] + (cap(F,i+4) ? ' (C)' : '') + (T.d[i]===1 ? ' ✔' : T.d[i]===-1 ? ' ✘' : ' =') + (cap(F,i) && T.d[i] ? ' (vale 2)' : ''));
+    N[i] + (cap(F,i) ? ' (C)' : '') + ' ' + T.t[i] + ' - ' + T.t[i+4] + ' ' + N[i+4] + (cap(F,i+4) ? ' (C)' : '') + (T.d[i]===1 ? ' ✔' : T.d[i]===-1 ? ' ✘' : ' =') + (SG[i] ? ' (asegurado)' : '') + (cap(F,i) && T.d[i] ? ' (vale 2)' : ''));
   return 'QPR ' + T.a + ' - ' + T.b + ' ' + F.rival + des(F,T) + (T.e ? ' (' + T.e + (T.e>1 ? ' empates)' : ' empate)') : '') + (F.cerrada ? ' · final' : vivo(F) ? ' · EN VIVO' : ' · en juego') + (seguroF(F)===1 ? ' · victoria asegurada' : seguroF(F)===-1 ? ' · derrota asegurada' : '') + '\n\n' + lin.join('\n');
 }
 async function copiar(b){
@@ -407,7 +419,12 @@ function escM(F, lim){
 function proy(F){
   if(F.cerrada) return null;
   const E = escM(F, 100000);
-  if(E.demasiado || !E.O.length) return null;
+  if(E.demasiado){
+    const D = escData(F), sg = duelSeg(F), w = i => cap(F,i) ? 2 : 1; let aMin = 0, bMax = 0, bMin = 0, aMax = 0;
+    for(let i=0;i<4;i++){ if(!D.dec[i]) continue; if(sg[i]===1) aMin += w(i); else bMax += w(i); if(sg[i]===-1) bMin += w(i); else aMax += w(i); }
+    return {seguro:aMin > bMax ? 1 : bMin > aMax ? -1 : 0, p:null, n:D.open.length, parcial:true};
+  }
+  if(!E.O.length) return null;
   return {seguro:E.worst.val>0 ? 1 : E.best.val<0 ? -1 : 0, p:E.p, n:E.O.length};
 }
 const seguroF = F => { const P = proy(F); return P ? P.seguro : 0; };
@@ -440,8 +457,8 @@ function escHtml(){
   const lista = e => E.O.map((o,k) => `<div class="pl"><span>${esc(o.m.l)} - ${esc(o.m.v)}</span><b>${esc(cl(o,o.cl[e.idx[k]]))}</b></div>`).join('');
   const duelos = e => [0,1,2,3].filter(i => E.D.dec[i]).map(i => { const df = e.t[i]-e.t[i+4]; return duelRow(F, i, e.t[i], e.t[i+4], df>0 ? 1 : df<0 ? -1 : 0); }).join('');
   const bloque = (tit, e, nota) => `<div class="card"><h2>${tit}</h2><div style="text-align:center;font-weight:800;font-size:20px">${q(e)}</div><div class="mut" style="text-align:center;margin-bottom:8px">${gana(e)}</div>${lista(e)}<div style="margin-top:8px">${duelos(e)}</div>${nota ? `<div class="mut" style="margin-top:6px">${nota}</div>` : ''}</div>`;
-  const n = E.O.length;
-  let h = h0 + barra(E, F) + `<div class="card"><h2>Cómo estamos</h2><div style="text-align:center;font-weight:800;font-size:20px">QPR ${T.a} - ${T.b} ${esc(F.rival)}</div><div class="mut" style="text-align:center">Quedan ${n} partido${n>1?'s':''} abierto${n>1?'s':''} (${E.O.filter(o => o.m.live).length} en vivo). Se probaron ${E.total} combinaciones de resultados y en ${E.gana} ganamos. Este conteo no pondera cuáles son más probables; la barra de arriba sí.</div></div>`;
+  const n = E.O.length, SGe = duelSeg(F), asg = SGe.map((x,i) => x===1 ? esc(NN(F)[i]) + ' le gana a ' + esc(NN(F)[i+4]) : x===-1 ? esc(NN(F)[i+4]) + ' le gana a ' + esc(NN(F)[i]) : '').filter(Boolean);
+  let h = h0 + barra(E, F) + `<div class="card"><h2>Cómo estamos</h2><div style="text-align:center;font-weight:800;font-size:20px">QPR ${T.a} - ${T.b} ${esc(F.rival)}</div><div class="mut" style="text-align:center">Quedan ${n} partido${n>1?'s':''} abierto${n>1?'s':''} (${E.O.filter(o => o.m.live).length} en vivo). Se probaron ${E.total} combinaciones de resultados y en ${E.gana} ganamos. Este conteo no pondera cuáles son más probables; la barra de arriba sí.</div>${asg.length ? `<div class="mut" style="text-align:center;margin-top:6px">Duelos ya asegurados: ${asg.join(' · ')}.</div>` : ''}</div>`;
   h += bloque('Escenario ideal', E.best, E.best.val>0 ? 'Es el mejor caso posible con los pronósticos que ya están cargados.' : 'Ni en el mejor caso alcanza para ganar con los pronósticos cargados.');
   const G = [[],[],[]]; E.grupos.forEach(g => G[g.worst.val>0 ? 0 : g.best.val>0 ? 1 : 2].push(g));
   G[0].sort((x,y) => y.worst.val-x.worst.val); G[1].sort((x,y) => y.best.val-x.best.val);
@@ -466,7 +483,7 @@ function render(){
   const old = {}; document.querySelectorAll('[data-row]').forEach(e => old[e.dataset.row] = e.getBoundingClientRect().top);
   const ak = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
   if(fi >= S.fechas.length) fi = S.fechas.length-1;
-  const F = S.fechas[fi], T = ftot(F), ed = canEdit && !F.cerrada, PY = vista === 'res' ? proy(F) : null;
+  const F = S.fechas[fi], T = ftot(F), ed = canEdit && !F.cerrada, PY = vista === 'res' ? proy(F) : null, SG = vista === 'res' ? duelSeg(F) : [0,0,0,0];
   let h = `<div class="nav"><button data-v="res" class="${vista==='res'?'on':''}">Resultados</button><button data-v="stats" class="${vista==='stats'?'on':''}">Stats</button><button data-v="esc" class="${vista==='esc'?'on':''}">Escenarios</button></div>`;
   if(vista === 'stats'){ $('app').innerHTML = h + statsHtml(); pintar(); return; }
   if(vista === 'esc'){ $('app').innerHTML = h + escHtml(); pintar();
@@ -493,7 +510,7 @@ function render(){
     `<div class="mut">Pts = puntos: cada duelo ganado vale 1 y ganarlo siendo capitán vale 2. G, E, P = duelos ganados, empatados y perdidos. DG = diferencia de goles (el marcador de cada duelo cuenta como goles) y desempata si hay igualdad de puntos.</div></div>`;
 
   h += `<div class="card"><h2>Duelos 1 vs 1 · ${esc(F.nombre)}</h2><div class="duel-h"><span style="color:var(--bl)">QPR</span><span style="color:var(--rv)">${esc(F.rival)}</span></div>` +
-    [0,1,2,3].map(i => { const hay = T.n[i] || T.n[i+4]; return duelRow(F, i, hay ? T.t[i] : '·', hay ? T.t[i+4] : '·', T.d[i]); }).join('') +
+    [0,1,2,3].map(i => { const hay = T.n[i] || T.n[i+4]; return duelRow(F, i, hay ? T.t[i] : '·', hay ? T.t[i+4] : '·', T.d[i], SG[i]); }).join('') +
     `<div class="mut" style="margin-top:6px;text-align:center">Cada marcador son los goles de la fecha: lo que sumó cada uno en el prode. Ganar un duelo vale 1 punto, y 2 si es el de capitanes. Si empatan en puntos, define la diferencia de gol.</div><div class="bar" style="margin-top:10px;justify-content:center"><button data-a="cp">Copiar resultado</button></div></div>`;
 
   if(!F.partidos.length) h += `<div class="card mut">Todavía no hay partidos en esta fecha.</div>`;
