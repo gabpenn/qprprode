@@ -382,6 +382,11 @@ function clases(m){
   J.forEach(j => { const p = m.p[j]; if(hp(p)){ const k = (+p[0])+'-'+(+p[1]); cnt[k] = (cnt[k]||0)+1; } });
   Object.keys(cnt).forEach(k => { const r = k.split('-').map(Number); seen[k] = 1; if(r[0] >= ca && r[1] >= cb) cl.push({sg:sg(r[0],r[1]), r, tx:k, w:(1+cnt[k])*Math.pow(dk,(r[0]-ca)+(r[1]-cb))}); });
   [0,1,2].forEach(s => { for(let e = 0; e <= 14; e++){ let f = null; for(let x = 0; x <= e && !f; x++){ const r = [ca+x, cb+e-x]; if(sg(r[0],r[1]) === s && !seen[r[0]+'-'+r[1]]) f = r; } if(f){ cl.push({sg:s, r:f, tx:null, w:2*Math.pow(dk,e)}); break; } } });
+  const pois = (k, l) => { let p = Math.exp(-l); for(let i = 1; i <= k; i++) p *= l/i; return p; };
+  const f = live ? 0.5 : 1, lh = 1.4*f, la = 1.1*f, pm = (a,b) => pois(a-ca, lh) * pois(b-cb, la), mass = [0,0,0];
+  for(let a = ca; a <= ca+12; a++) for(let b = cb; b <= cb+12; b++) mass[sg(a,b)] += pm(a,b);
+  cl.forEach(c => { if(c.tx){ c.w = pm(c.r[0], c.r[1]); mass[c.sg] -= c.w; } });
+  cl.forEach(c => { if(!c.tx) c.w = Math.max(mass[c.sg], 1e-9); });
   cl.forEach(c => { c.d = J.map(j => ptsm(c.r, m.p[j])); });
   return cl;
 }
@@ -394,12 +399,13 @@ function escenarios(F, lim){
   const D = escData(F), O = D.open.map(i => ({i, m:F.partidos[i], cl:clases(F.partidos[i])}));
   const total = O.reduce((x,o) => x*o.cl.length, 1);
   if(total > (lim || 800000)) return {D, O, total, demasiado:true};
-  const grupos = {}, idx = Array(O.length).fill(0), t = D.base.slice(); let gana = 0, tw = 0, pw = 0, pd = 0, pl = 0;
+  const grupos = {}, idx = Array(O.length).fill(0), t = D.base.slice(); let gana = 0, tw = 0, pw = 0, pd = 0, pl = 0; const wq = {n:0,a:[]}, wr = {n:0,a:[]};
   (function rec(k, wt){
     if(k === O.length){
       const r = resF(F, t, D.dec), key = idx.map((c,q) => O[q].cl[c].sg).join('');
       const g = grupos[key] || (grupos[key] = {key, best:null, worst:null});
       tw += wt; if(r.val > 0){ gana++; pw += wt; } else if(r.val < 0) pl += wt; else pd += wt;
+      if(r.val !== 0){ const L = r.val > 0 ? wq : wr; L.n++; if(L.a.length < 5 || wt > L.a[L.a.length-1].wt){ L.a.push({wt, a:r.a, b:r.b, idx:idx.slice()}); L.a.sort((x,y) => y.wt-x.wt); if(L.a.length > 5) L.a.pop(); } }
       if(!g.best || r.val > g.best.val) g.best = {...r, idx:idx.slice(), t:t.slice()};
       if(!g.worst || r.val < g.worst.val) g.worst = {...r, idx:idx.slice(), t:t.slice()};
       return;
@@ -407,7 +413,7 @@ function escenarios(F, lim){
     for(let c = 0; c < O[k].cl.length; c++){ idx[k] = c; const cc = O[k].cl[c], d = cc.d; for(let j=0;j<8;j++) t[j] += d[j]; rec(k+1, wt*cc.w); for(let j=0;j<8;j++) t[j] -= d[j]; }
   })(0, 1);
   const G = Object.values(grupos);
-  return {D, O, total, gana, p:{a:pw/tw, e:pd/tw, b:pl/tw}, grupos:G, best:G.map(g => g.best).reduce((x,y) => y.val > x.val ? y : x), worst:G.map(g => g.worst).reduce((x,y) => y.val < x.val ? y : x)};
+  return {D, O, total, gana, wq, wr, p:{a:pw/tw, e:pd/tw, b:pl/tw}, grupos:G, best:G.map(g => g.best).reduce((x,y) => y.val > x.val ? y : x), worst:G.map(g => g.worst).reduce((x,y) => y.val < x.val ? y : x)};
 }
 const EC = {};
 function escM(F, lim){
@@ -439,12 +445,22 @@ function estadoF(F, T, P){
   return quien ? 'Va ganando ' + quien : 'Empate por ahora';
 }
 const lastBar = {};
+function condiciones(E, F){
+  const txt = w => E.O.map((o,k) => { const c = o.cl[w.idx[k]]; return c.tx ? esc(o.m.l) + ' ' + c.tx + ' ' + esc(o.m.v) : esc(sgs(o.m,c.sg)) + ' (cualquier otro marcador)'; }).join(' + ');
+  const lista = L => L.a.map(txt).join(' · o · ');
+  if(E.worst.val > 0) return '✔ Victoria proyectada: con lo que queda abierto ya no se puede dar vuelta.';
+  if(E.best.val < 0) return '✘ Derrota proyectada: con lo que queda abierto ya no se puede dar vuelta.';
+  if(E.best.val === 0) return 'Lo máximo que podemos lograr es empatar la fecha.';
+  if(E.wq.n <= 5) return `Solo ganamos si sale: ${lista(E.wq)}. Con cualquier otro resultado no nos alcanza.`;
+  if(E.wr.n <= 5) return `${esc(F.rival)} solo gana si sale: ${lista(E.wr)}. Con cualquier otro resultado ganamos o empatamos.`;
+  return `Hay ${E.wq.n} combinaciones que nos dan la victoria y ${E.wr.n} que se la dan a ${esc(F.rival)}. Las más probables para ganar: ${E.wq.a.slice(0,3).map(txt).join(' · o · ')}.`;
+}
 function barra(E, F){
   const pa = Math.round(E.p.a*100), pe = Math.round(E.p.e*100), pv = Math.max(0, 100-pa-pe), prev = lastBar[fi] || [50,0,50];
   lastBar[fi] = [pa,pe,pv];
-  const seg = E.worst.val>0 ? '✔ Victoria proyectada: con lo que queda abierto ya no se puede dar vuelta.' : E.best.val<0 ? '✘ Derrota proyectada: con lo que queda abierto ya no se puede dar vuelta.' : 'Todavía se puede dar vuelta para cualquiera de los dos.';
+  const seg = condiciones(E, F);
   return `<div class="card"><h2>Quién va ganando la fecha</h2><div class="pbar">` + [[pa,'var(--bl)'],[pe,'#6b7a99'],[pv,'var(--rv)']].map(([w,c],k) => `<i data-to="${w}" style="width:${prev[k]}%;background:${c}"></i>`).join('') +
-    `</div><div class="plab"><b style="color:var(--bl)">QPR ${pa}%</b><span>${pe ? 'Empate ' + pe + '%' : ''}</span><b style="color:var(--rv)">${esc(F.rival)} ${pv}%</b></div><div class="seg">${seg}</div><div class="mut" style="text-align:center">Estimación que mezcla los pronósticos de los 8 y lo que pasa en los partidos en vivo (un partido en vivo solo puede terminar con más goles que ahora). No es una probabilidad real, es una guía.</div></div>`;
+    `</div><div class="plab"><b style="color:var(--bl)">QPR ${pa}%</b><span>${pe ? 'Empate ' + pe + '%' : ''}</span><b style="color:var(--rv)">${esc(F.rival)} ${pv}%</b></div><div class="seg">${seg}</div><div class="mut" style="text-align:center">Cómo se calcula: se parte de que en el fútbol el local hace en promedio 1,4 goles y el visitante 1,1, y eso se cruza con los pronósticos de los 8 para ver quién gana cada duelo. En un partido en vivo solo cuentan finales con los mismos goles de ahora o más, y como no sabemos el minuto se asume que queda la mitad del partido: si falta poco, la chance real es menor. Es una guía, no una probabilidad exacta.</div></div>`;
 }
 function escHtml(){
   const F = S.fechas[fi], h0 = chipsHtml();
