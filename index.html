@@ -139,6 +139,16 @@ input.n{width:50px;padding:6px 0;text-align:center}input.t{padding:7px 8px;width
 .ev{background:var(--c2);border-radius:8px;padding:8px 12px 8px 4px}
 .tile:nth-child(-n+3){background:var(--fill);color:#dfe3ff}.tile:nth-child(-n+3) b{color:#fff}
 .plab{font-size:24px}.pbar{height:12px}
+.sub button{min-width:0;flex-direction:row;font-weight:700}
+.tbw{overflow-x:auto}.tb{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tb th{font-size:11px;font-weight:700;color:var(--m);background:var(--c2);padding:6px 4px;text-align:center}
+.tb td{padding:8px 4px;border-top:1px solid var(--bd);text-align:center}.tb th:first-child,.tb td:first-child{text-align:left;padding-left:8px;font-weight:500}
+.tb td b{font:700 15px var(--fn);color:var(--bl)}.tb td b.bien{color:var(--g)}.tb td b.mal{color:var(--r)}
+.dec{border-left:3px solid var(--bl);padding:2px 0 2px 10px;margin-bottom:12px}.dec span{font-size:12px;color:var(--m)}.dec b{display:block;font-size:18px;line-height:1.3}.dec p{margin:2px 0 0;font-size:12px;color:var(--m)}
+.cmp{margin-bottom:12px}.cmp div{display:flex;justify-content:space-between;align-items:baseline}.cmp b{font:700 18px var(--fn)}.cmp span{font-size:12px;color:var(--m)}
+.cmp i{display:block;height:7px;border-radius:99px;background:var(--rv);overflow:hidden;margin-top:3px}.cmp u{display:block;height:100%;background:var(--fill)}
+.filtros{display:flex;flex-wrap:wrap;gap:8px}.filtros input.t{flex:1 1 100%;width:100%}
+select{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--t);background:var(--in);border:1px solid var(--ib);border-radius:8px;padding:7px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><div class="w">
@@ -148,7 +158,7 @@ input.n{width:50px;padding:6px 0;text-align:center}input.t{padding:7px 8px;width
 <button id="fab" data-a="tog"></button>
 <script>
 const CFG = { url: 'https://rpyzpayckrmiecklsbgk.supabase.co', key: 'sb_publishable_cP7uDQa8enbWpppDEmCX6w__44h6mP-' };
-const VER = 'v9';
+const VER = 'v10';
 const J = [0,1,2,3,4,5,6,7];
 let S, ver = 0, fi = 0, vista = 'res', sj = -1, sim = {}, qopen = false, qdraft = null, canEdit = false, loaded = false, dirty = false, saving = false, estado = '', err = '', lastOk = null, tm;
 const $ = id => document.getElementById(id);
@@ -221,7 +231,7 @@ function pintar(){
 }
 async function poll(){
   if(!CFG.url || dirty || saving || (canEdit && qopen)) return;
-  const a = document.activeElement; if(a && (a.tagName === 'INPUT' && a.type !== 'checkbox' || a.tagName === 'TEXTAREA')) return;
+  const a = document.activeElement; if(a && (a.tagName === 'INPUT' && a.type !== 'checkbox' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
   if(await cargar()) render(); else pintar();
 }
 
@@ -393,27 +403,11 @@ const sg = v => (v>0?'+':'')+v, pc = (n,t) => t ? Math.round(n/t*100) : 0, av = 
 const tiles = a => `<div class="tiles">` + a.map(([v,l]) => `<div class="tile"><b>${v}</b>${l}</div>`).join('') + `</div>`;
 const fila = (l, v) => `<div class="pl"><span>${l}</span><b>${v}</b></div>`;
 
-function grupoHtml(A, R){
-  const t = A.reduce((a,s) => ({G:a.G+s.G,E:a.E+s.E,P:a.P+s.P,gf:a.gf+s.gf,gc:a.gc+s.gc,pj:a.pj+s.pj,pts:a.pts+s.pts,ex:a.ex+s.ex}), {G:0,E:0,P:0,gf:0,gc:0,pj:0,pts:0,ex:0});
-  let fg = 0, fe = 0, fp = 0; S.fechas.forEach(F => { const w = resultadoF(F); if(w === null) return; w===1 ? fg++ : w===-1 ? fp++ : fe++; });
-  let h = `<div class="card"><h2>QPR en la copa</h2>` + tiles([[fg,'Fechas ganadas'],[fe,'Fechas empatadas'],[fp,'Fechas perdidas'],[t.G,'Duelos ganados'],[t.E,'Duelos empatados'],[t.P,'Duelos perdidos'],[t.gf,'Goles a favor'],[t.gc,'Goles en contra'],[sg(t.gf-t.gc),'Diferencia'],[pc(t.pts,3*t.pj)+'%','Efectividad del grupo'],[t.ex,'Resultados exactos'],[S.fechas.filter(F => F.cerrada).length+'/'+S.fechas.length,'Fechas cerradas']]) + `</div>`;
-  h += `<div class="card"><h2>Tabla de duelos</h2><div class="row s hd"><span>Jugador</span><span>Pts</span><span>G</span><span>E</span><span>P</span><span>GF</span><span>GC</span><span>DG</span></div>` +
-    R.map(r => `<div class="row s"><span>${esc(S.qpr[r.j])}</span><b>${r.pd}</b><span>${r.G}</span><span>${r.E}</span><span>${r.P}</span><span>${r.gf}</span><span>${r.gc}</span><span>${sg(r.gf-r.gc)}</span></div>`).join('') + `</div>`;
-  h += `<div class="card"><h2>Puntería</h2><div class="row s5 hd"><span>Jugador</span><span>Ex</span><span>Ac</span><span>Fa</span><span>Efec.</span><span>Racha</span></div>` +
-    A.map((a,j) => `<div class="row s5"><span>${esc(S.qpr[j])}</span><span>${a.ex}</span><span>${a.ac}</span><span>${a.fa}</span><span>${a.efe}%</span><b>${a.mejR}</b></div>`).join('') +
-    `<div class="mut">Ex = resultados exactos, Ac = acertó ganador o empate, Fa = fallos. Efec. = puntos sobre el máximo posible. Racha = mejor racha seguida acertando.</div></div>`;
-  h += `<div class="card"><h2>Fechas</h2>` + S.fechas.map(F => {
-    const T = ftot(F); let gf = 0, gc = 0; T.d.forEach((d,i) => { if(d !== null){ gf += T.t[i]; gc += T.t[i+4]; } });
-    return `<div class="pl"><span>${esc(F.nombre)} · vs ${esc(F.rival)}${F.cerrada?'<span class="cl">cerrada</span>':''}<br><span class="mut">goles ${gf} - ${gc}</span></span><b>${T.has ? T.a+' - '+T.b+pr(T)+mk(F) : '·'}</b></div>`; }).join('') +
-    `</div><div class="card"><h2>Recolección de datos</h2><div class="mut" style="margin-bottom:8px">Baja todos los pronósticos y resultados, una fila por jugador y partido, para abrirlos en Excel o Google Sheets.</div><button data-a="csv">Descargar datos (CSV)</button></div>`;
-  return h;
-}
-
-function statsHtml(){
+function jugadoresHtml(){
   const A = S.qpr.map((_,j) => pstat(j)), R = rank(calc());
-  let h = `<div class="tabs"><button data-sj="-1" class="${sj<0?'on':''}">Grupo<b>resumen</b></button>` +
+  let h = `<div class="tabs"><button data-sj="-1" class="${sj<0?'on':''}">Todos<b>comparar</b></button>` +
     S.qpr.map((n,j) => `<button data-sj="${j}" class="${j===sj?'on':''}">${esc(n)}<b>${A[j].G}G ${A[j].E}E ${A[j].P}P</b></button>`).join('') + `</div>`;
-  if(sj < 0) return h + grupoHtml(A, R);
+  if(sj < 0) return h + comparativaHtml(A, R);
   const s = A[sj], pos = R.findIndex(r => r.j===sj)+1, mx = Math.max(1, ...s.fe.map(f => f.p));
   h += `<div class="card"><h2>${esc(S.qpr[sj])} · puesto ${pos} de ${S.qpr.length}</h2>` +
     tiles([[s.pd,'Puntos'],[s.G,'Duelos ganados'],[s.E,'Empatados'],[s.P,'Perdidos'],[s.gf,'Goles a favor'],[s.gc,'Goles en contra'],[sg(s.dg),'Diferencia'],[s.pj,'Partidos'],[s.efe+'%','Efectividad'],[s.ex,'Exactos'],[s.ac,'Aciertos'],[s.fa,'Fallos'],[s.rach,'Racha actual'],[s.mejR,'Mejor racha'],[av(s.gp,s.pj),'Goles que pronostica por partido'],[av(s.gr,s.pj),'Goles reales por partido']]) + `</div>`;
@@ -429,6 +423,147 @@ function statsHtml(){
   h += `<div class="card"><h2>Historial de partidos</h2><div style="max-height:340px;overflow:auto">` +
     (s.hi.length ? s.hi.slice().reverse().map(x => `<div class="pl"><span>${esc(x.l)} - ${esc(x.v)}<br><span class="mut">${esc(x.f)} · real ${x.r}</span></span><b>${x.p} <span class="bd bd${x.x}">${x.x}</span></b></div>`).join('') : '<div class="mut">Todavía no hay partidos con resultado.</div>') + `</div></div>`;
   return h;
+}
+
+/* ---------- centro de datos ---------- */
+let dt = 'res', flt = {q:'', f:'', t:'', e:''};
+const Q = [0,1,2,3], RV = [4,5,6,7];
+const sg3 = r => r[0]>r[1] ? 0 : r[0]===r[1] ? 1 : 2;
+const sum = a => a.reduce((x,y) => x+y, 0);
+const tabla = (cab, filas) => filas.length ? `<div class="tbw"><table class="tb"><thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="mut">Todavía no hay datos.</div>';
+const caja = (t, h, nota) => `<div class="card"><h2>${t}</h2>${h}${nota ? `<div class="mut" style="margin-top:8px">${nota}</div>` : ''}</div>`;
+const comp = (nombre, q, r, suf) => `<div class="cmp"><div><b>${q}${suf||''}</b><span>${nombre}</span><b>${r}${suf||''}</b></div><i><u style="width:${q+r ? q/(q+r)*100 : 50}%"></u></i></div>`;
+function jugados(){
+  const L = [];
+  S.fechas.forEach((F,k) => F.partidos.forEach(m => { if(!m.live && ok(m.r[0]) && ok(m.r[1])) L.push({F, k, m, r:[+m.r[0], +m.r[1]]}); }));
+  return L;
+}
+const ptsDe = (x, js) => sum(js.map(j => ptsm(x.r, x.m.p[j]) || 0));
+const pred = (x, j) => hp(x.m.p[j]) ? [+x.m.p[j][0], +x.m.p[j][1]] : null;
+function resumenJ(L, j){
+  const v = L.filter(x => pred(x,j)).map(x => pts(x.r, x.m.p[j])), u = v.slice(-6);
+  return {j, n:v.length, pts:sum(v), prom:v.length ? sum(v)/v.length : 0, forma:u.length ? sum(u)/u.length : 0, ult:u, ac:v.filter(x => x>0).length, ex:v.filter(x => x===3).length, falta:L.length - v.length};
+}
+const cajitas = a => a.length ? a.map(x => `<span class="bd bd${x}">${x}</span>`).join(' ') : '·';
+function consenso(L){
+  const o = {may:[0,0], uni:[0,0], div:[0,0]};
+  L.forEach(x => {
+    const v = Q.map(j => pred(x,j)).filter(Boolean).map(sg3); if(v.length < 2) return;
+    const c = [0,1,2].map(s => v.filter(y => y===s).length), mx = Math.max(...c), real = sg3(x.r);
+    if(c.filter(y => y===mx).length > 1){ o.div[1]++; if(c[real]===mx) o.div[0]++; return; }
+    const s = c.indexOf(mx); o.may[1]++; if(s===real) o.may[0]++;
+    if(v.length===4 && mx===4){ o.uni[1]++; if(s===real) o.uni[0]++; }
+  });
+  return o;
+}
+const tasa = a => a[1] ? `${pc(a[0],a[1])}% (${a[0]} de ${a[1]})` : 'sin casos';
+function marcadores(L, js){
+  const o = {};
+  L.forEach(x => js.forEach(j => { const p = pred(x,j); if(!p) return; const k = p[0]+'-'+p[1], e = o[k] || (o[k] = {k, n:0, pts:0, ex:0, ac:0}), v = pts(x.r,p); e.n++; e.pts += v; if(v===3) e.ex++; if(v>0) e.ac++; }));
+  return Object.values(o).sort((a,b) => b.n-a.n);
+}
+function equipos(L){
+  const o = {};
+  L.forEach(x => [[x.m.l,0],[x.m.v,1]].forEach(([nom,i]) => {
+    const k = nom.trim().toLowerCase(); if(!k) return;
+    const e = o[k] || (o[k] = {nom:nom.trim(), pj:0, g:0, e:0, p:0, gf:0, gc:0, pr:0, ac:0, pts:0, fe:0, feok:0});
+    const gf = x.r[i], gc = x.r[1-i]; e.pj++; e.gf += gf; e.gc += gc; gf>gc ? e.g++ : gf===gc ? e.e++ : e.p++;
+    Q.forEach(j => { const p = pred(x,j); if(!p) return; const v = pts(x.r,p); e.pr++; e.pts += v; if(v>0) e.ac++; if(p[i] > p[1-i]){ e.fe++; if(gf>gc) e.feok++; } });
+  }));
+  return Object.values(o).sort((a,b) => b.pj-a.pj || a.nom.localeCompare(b.nom));
+}
+
+function decisiones(L){
+  if(!L.length) return caja('Para decidir', '<div class="mut">Cuando haya partidos terminados, acá aparecen las recomendaciones.</div>');
+  const J4 = Q.map(j => resumenJ(L,j)), peso = a => 0.6*a.forma + 0.4*a.prom;
+  const cand = J4.filter(a => a.n).sort((a,b) => peso(b)-peso(a) || b.ex-a.ex), out = [];
+  if(cand.length){ const c = cand[0], empate = cand[1] && Math.abs(peso(cand[1])-peso(c)) < 0.05;
+    out.push(['Capitán sugerido', empate ? `${esc(S.qpr[c.j])} o ${esc(S.qpr[cand[1].j])}` : esc(S.qpr[c.j]), `${c.forma.toFixed(2)} puntos por partido en los últimos ${c.ult.length} y ${c.prom.toFixed(2)} en total.`]); }
+  const real = [0,1,2].map(s => L.filter(x => sg3(x.r)===s).length), nuestras = [0,0,0]; let tot = 0;
+  L.forEach(x => Q.forEach(j => { const p = pred(x,j); if(p){ nuestras[sg3(p)]++; tot++; } }));
+  if(tot){ const nom = ['que gana el local','empate','que gana el visitante'], dif = [0,1,2].map(s => pc(nuestras[s],tot) - pc(real[s],L.length)), i = [0,1,2].sort((a,b) => Math.abs(dif[b])-Math.abs(dif[a]))[0];
+    if(Math.abs(dif[i]) >= 8) out.push(['Sesgo a corregir', dif[i]<0 ? `Poner más ${i===1 ? 'empates' : 'veces ' + nom[i]}` : `Poner menos ${i===1 ? 'empates' : 'veces ' + nom[i]}`, `Ponemos ${nom[i]} el ${pc(nuestras[i],tot)}% de las veces y pasó el ${pc(real[i],L.length)}%.`]); }
+  const mk_ = marcadores(L,Q).filter(e => e.n >= 3).sort((a,b) => b.pts/b.n - a.pts/a.n);
+  if(mk_.length) out.push(['Marcador que más rinde', mk_[0].k, `${(mk_[0].pts/mk_[0].n).toFixed(2)} puntos cada vez que lo pusimos (${mk_[0].n} veces).`]);
+  const co = consenso(L), indiv = J4.filter(a => a.n), prom = indiv.length ? sum(indiv.map(a => a.ac))/sum(indiv.map(a => a.n))*100 : 0;
+  if(co.may[1] >= 3) out.push(['La mayoría del grupo', pc(co.may[0],co.may[1]) >= Math.round(prom) ? 'Conviene seguirla' : 'No conviene seguirla a ciegas', `Cuando coincide la mayoría acierta el ${tasa(co.may)}. Cada uno por separado acierta el ${Math.round(prom)}%.`]);
+  const eq = equipos(L).filter(e => e.pr >= 4).sort((a,b) => a.ac/a.pr - b.ac/b.pr);
+  if(eq.length && eq[0].ac/eq[0].pr < 0.5) out.push(['Equipo que nos complica', esc(eq[0].nom), `Acertamos solo ${eq[0].ac} de ${eq[0].pr} pronósticos en sus partidos.`]);
+  return caja('Para decidir', out.map(([t,v,d]) => `<div class="dec"><span>${t}</span><b>${v}</b><p>${d}</p></div>`).join(''),
+    L.length < 20 ? `Ojo: hay solo ${L.length} partido${L.length>1?'s':''} terminado${L.length>1?'s':''}. Con tan pocos, esto es una pista y todavía pesa mucho la suerte.` : `Basado en ${L.length} partidos terminados.`);
+}
+function panelResumen(L, A){
+  const q = sum(L.map(x => ptsDe(x,Q))), r = sum(L.map(x => ptsDe(x,RV)));
+  const ef = js => { let n = 0, v = 0, e = 0; L.forEach(x => js.forEach(j => { const p = pred(x,j); if(p){ const y = pts(x.r,p); n++; if(y>0) v++; if(y===3) e++; } })); return {ac:pc(v,n), ex:e}; };
+  const a = ef(Q), b = ef(RV), pend = sum(S.fechas.map(F => F.partidos.length)) - L.length;
+  let fg = 0, fe = 0, fp = 0; S.fechas.forEach(F => { const w = resultadoF(F); if(w === null) return; w===1 ? fg++ : w===-1 ? fp++ : fe++; });
+  let h = tiles([[`${fg}-${fe}-${fp}`,'Fechas G-E-P'],[L.length,'Partidos terminados'],[pend,'Por jugar']]);
+  h += decisiones(L);
+  h += caja('QPR contra rivales', comp('Goles de prode', q, r) + comp('Aciertos', a.ac, b.ac, '%') + comp('Exactos', a.ex, b.ex));
+  h += caja('Fecha por fecha', tabla(['Fecha','Rival','Duelos','Goles'], S.fechas.map(F => { const T = ftot(F); let gf = 0, gc = 0; T.d.forEach((d,i) => { if(d !== null){ gf += T.t[i]; gc += T.t[i+4]; } });
+    return [esc(F.nombre) + (F.cerrada ? '' : ' <span class="cl">abierta</span>'), esc(F.rival), T.has ? `<b class="${T.w===1?'bien':T.w===-1?'mal':''}">${T.a}-${T.b}</b>` : '·', `${gf}-${gc}`]; })));
+  h += caja('Bajar los datos', `<button data-a="csv">Descargar datos (CSV)</button>`, 'Todos los pronósticos y resultados, para abrirlos en Excel o Google Sheets.');
+  return h;
+}
+function comparativaHtml(A, R){
+  const L = jugados(), J4 = Q.map(j => resumenJ(L,j)).sort((a,b) => b.prom-a.prom);
+  let h = caja('Rendimiento', tabla(['Jugador','Prom.','Acierta','Exactos','Sin cargar'], J4.map(a => [esc(S.qpr[a.j]), `<b>${a.prom.toFixed(2)}</b>`, pc(a.ac,a.n)+'%', a.ex, a.falta])), 'Prom. = puntos por partido pronosticado.');
+  h += caja('Forma reciente', J4.map(a => `<div class="pl"><span>${esc(S.qpr[a.j])}</span><span>${cajitas(a.ult)}</span></div>`).join(''), 'Últimos 6 partidos, el más nuevo a la derecha.');
+  h += caja('Tabla de duelos', tabla(['Jugador','Pts','G','E','P','DG'], R.map(r => [esc(S.qpr[r.j]), `<b>${r.pd}</b>`, r.G, r.E, r.P, sg(r.gf-r.gc)])));
+  const pares = []; Q.forEach(i => Q.forEach(k => { if(k <= i) return; let n = 0, c = 0; L.forEach(x => { const a = pred(x,i), b = pred(x,k); if(a && b){ n++; if(sg3(a)===sg3(b)) c++; } }); if(n) pares.push([`${esc(S.qpr[i])} y ${esc(S.qpr[k])}`, pc(c,n)+'%', n]); }));
+  h += caja('Quiénes piensan parecido', tabla(['Dupla','Coinciden','Partidos'], pares));
+  h += caja('Cuando uno va contra los otros tres', tabla(['Jugador','Veces','Acertó'], Q.map(j => { let n = 0, v = 0; L.forEach(x => { const p = pred(x,j); if(!p) return; const o = Q.filter(k => k!==j).map(k => pred(x,k)).filter(Boolean); if(o.length < 2 || o.some(y => sg3(y)===sg3(p))) return; n++; if(sg3(p)===sg3(x.r)) v++; }); return [esc(S.qpr[j]), n, n ? pc(v,n)+'%' : '·']; })), 'Sirve para saber a quién bancar cuando se juega solo.');
+  return h;
+}
+const FILTROS = [['','Todos los partidos'],['nadie','No acertó nadie de QPR'],['todos','Acertamos los cuatro'],['exacto','Hubo exacto nuestro'],['arriba','Les sacamos ventaja'],['abajo','Nos sacaron ventaja'],['sin','Nos faltó cargar alguno']];
+function listaPartidos(){
+  const q = flt.q.trim().toLowerCase();
+  const L = jugados().filter(x => (!q || (x.m.l+' '+x.m.v).toLowerCase().includes(q)) && (flt.f === '' || x.k === +flt.f)).filter(x => {
+    const v = Q.map(j => pred(x,j) ? pts(x.r, x.m.p[j]) : null), a = ptsDe(x,Q), b = ptsDe(x,RV);
+    return flt.t==='nadie' ? v.every(y => !y) : flt.t==='todos' ? v.every(y => y>0) : flt.t==='exacto' ? v.includes(3) : flt.t==='arriba' ? a>b : flt.t==='abajo' ? b>a : flt.t==='sin' ? v.includes(null) : true; }).reverse();
+  if(!L.length) return `<div class="card mut">No hay partidos terminados con ese filtro.</div>`;
+  const a = sum(L.map(x => ptsDe(x,Q))), b = sum(L.map(x => ptsDe(x,RV)));
+  return `<div class="mut" style="margin:0 4px 8px">${L.length} partido${L.length>1?'s':''} · en estos, QPR ${a} y rivales ${b} puntos${L.length>40?' · se muestran los últimos 40':''}</div>` + L.slice(0,40).map(x => {
+    const fila_ = js => js.map(j => { const p = pred(x,j), v = ptsm(x.r, x.m.p[j]); return `<div class="pc ${j<4?'q':'v'}">${esc(NN(x.F)[j])}<b>${p ? p[0]+'-'+p[1] : '-'}</b><span class="bd bd${v}">${v}</span></div>`; }).join('');
+    return `<div class="card"><div class="mut" style="margin-bottom:4px">${esc(x.F.nombre)} · contra ${esc(x.F.rival)} · ${ptsDe(x,Q)}-${ptsDe(x,RV)} en puntos</div><div class="mh"><span>${esc(x.m.l)}</span><span class="sc">${x.r[0]}-${x.r[1]}</span><span>${esc(x.m.v)}</span></div><div class="pg">${fila_(Q)}${fila_(RV)}</div></div>`; }).join('');
+}
+function panelPartidos(){
+  if(flt.f !== '' && !S.fechas[+flt.f]) flt.f = '';
+  const op = (v,t,s) => `<option value="${v}"${String(v)===s?' selected':''}>${t}</option>`;
+  return `<div class="card filtros"><input class="t" type="search" data-fl="q" data-k="fl-q" placeholder="Buscar equipo" value="${esc(flt.q)}"><select data-fl="f">${op('','Todas las fechas',flt.f)}${S.fechas.map((F,k) => op(k, esc(F.nombre), flt.f)).join('')}</select><select data-fl="t">${FILTROS.map(([v,t]) => op(v,t,flt.t)).join('')}</select></div><div id="lista">${listaPartidos()}</div>`;
+}
+function listaEquipos(){
+  const q = flt.e.trim().toLowerCase(), E = equipos(jugados()).filter(e => !q || e.nom.toLowerCase().includes(q));
+  return caja('Cómo les fue', tabla(['Equipo','PJ','G-E-P','Goles'], E.map(e => [esc(e.nom), e.pj, `${e.g}-${e.e}-${e.p}`, `${e.gf}-${e.gc}`]))) +
+    caja('Cómo nos va con cada uno', tabla(['Equipo','Acertamos','Prom.','Le creímos'], E.map(e => [esc(e.nom), pc(e.ac,e.pr)+'%', av(e.pts,e.pr), e.fe ? `${e.feok}/${e.fe}` : '·'])), 'Prom. = puntos por pronóstico. Le creímos = veces que lo dimos ganador y cuántas ganó.');
+}
+function panelEquipos(){
+  return `<div class="card filtros"><input class="t" type="search" data-fl="e" data-k="fl-e" placeholder="Buscar equipo" value="${esc(flt.e)}"></div><div id="lista">${listaEquipos()}</div>`;
+}
+function panelTendencias(L){
+  if(!L.length) return caja('Tendencias', '<div class="mut">Todavía no hay partidos terminados.</div>');
+  const dist = js => { const c = [0,0,0]; let n = 0, g = 0; L.forEach(x => js.forEach(j => { const p = pred(x,j); if(p){ c[sg3(p)]++; n++; g += p[0]+p[1]; } })); return {c:c.map(v => pc(v,n)+'%'), g:av(g,n)}; };
+  const a = dist(Q), b = dist(RV), n = L.length, re = [0,1,2].map(s => pc(L.filter(x => sg3(x.r)===s).length, n)+'%');
+  let h = caja('Lo que pasa y lo que ponemos', tabla(['','Real','QPR','Rivales'], [['Gana local', re[0], a.c[0], b.c[0]], ['Empate', re[1], a.c[1], b.c[1]], ['Gana visitante', re[2], a.c[2], b.c[2]], ['Goles por partido', av(sum(L.map(x => x.r[0]+x.r[1])),n), a.g, b.g]]));
+  h += caja('Goles en los partidos', tiles([[pc(L.filter(x => x.r[0]+x.r[1] > 2).length,n)+'%','Con 3 goles o más'],[pc(L.filter(x => x.r[0] && x.r[1]).length,n)+'%','Marcaron los dos'],[pc(L.filter(x => !x.r[0] && !x.r[1]).length,n)+'%','Terminaron 0-0']]));
+  const rc = {}; L.forEach(x => { const k = x.r[0]+'-'+x.r[1]; rc[k] = (rc[k]||0)+1; });
+  h += caja('Resultados que más salen', tabla(['Marcador','Veces','Del total'], Object.entries(rc).sort((x,y) => y[1]-x[1]).slice(0,8).map(([k,v]) => [k, v, pc(v,n)+'%'])));
+  h += caja('Qué marcadores nos rinden', tabla(['Pusimos','Veces','Acierta','Exactos','Prom.'], marcadores(L,Q).slice(0,10).map(e => [e.k, e.n, pc(e.ac,e.n)+'%', e.ex, (e.pts/e.n).toFixed(2)])));
+  const co = consenso(L);
+  h += caja('Cuando opinamos igual', fila('Coincide la mayoría, acierta', tasa(co.may)) + fila('Coincidimos los cuatro, acertamos', tasa(co.uni)) + fila('Partidos con el grupo dividido', co.div[1]));
+  return h;
+}
+function panelRivales(L){
+  const o = {};
+  L.forEach(x => RV.forEach(j => { const nom = x.F.jug[j-4].trim(), p = pred(x,j); if(!p) return; const k = nom.toLowerCase() + '|' + x.F.rival.toLowerCase(), e = o[k] || (o[k] = {nom, eq:x.F.rival, n:0, pts:0, ex:0, pr:[0,0,0]}), v = pts(x.r,p); e.n++; e.pts += v; if(v===3) e.ex++; e.pr[sg3(p)]++; }));
+  const R = Object.values(o).sort((a,b) => b.pts/b.n - a.pts/a.n);
+  return caja('Jugadores que enfrentamos', tabla(['Jugador','Equipo','Prom.','Exactos','PJ'], R.map(e => [esc(e.nom), esc(e.eq), `<b>${(e.pts/e.n).toFixed(2)}</b>`, e.ex, e.n])), 'Ordenados del más peligroso al menos.') +
+    caja('Cómo pronostican', tabla(['Jugador','Local','Empate','Visita'], R.map(e => [esc(e.nom), pc(e.pr[0],e.n)+'%', pc(e.pr[1],e.n)+'%', pc(e.pr[2],e.n)+'%'])), 'Si vuelven a cruzarse, esto muestra por dónde arriesgan.');
+}
+function statsHtml(){
+  const L = jugados(), sec = [['res','Resumen'],['jug','Jugadores'],['par','Partidos'],['equ','Equipos'],['ten','Tendencias'],['riv','Rivales']];
+  const h = `<div class="tabs sub">${sec.map(([k,t]) => `<button data-dt="${k}" class="${dt===k?'on':''}">${t}</button>`).join('')}</div>`;
+  return h + (dt==='jug' ? jugadoresHtml() : dt==='par' ? panelPartidos() : dt==='equ' ? panelEquipos() : dt==='ten' ? panelTendencias(L) : dt==='riv' ? panelRivales(L) : panelResumen(L));
 }
 
 /* ---------- escenarios: qué pasaría si ---------- */
@@ -570,7 +705,7 @@ let visto = '';
 function render(){
   const sc = [...document.querySelectorAll('.tabs')].map(e => e.scrollLeft);
   dibujar();
-  const clave = vista + fi + '/' + sj, tabs = [...document.querySelectorAll('.tabs')];
+  const clave = vista + fi + '/' + sj + dt, tabs = [...document.querySelectorAll('.tabs')];
   tabs.forEach((e,i) => { e.scrollLeft = sc[i] || 0; if(clave !== visto){ const on = e.querySelector('.on'); if(on) e.scrollLeft = on.offsetLeft - e.offsetLeft - (e.clientWidth - on.offsetWidth)/2; } });
   visto = clave;
 }
@@ -581,7 +716,7 @@ function dibujar(){
   if(fi >= S.fechas.length) fi = S.fechas.length-1;
   const F = S.fechas[fi], T = ftot(F), ed = canEdit && !F.cerrada, PY = vista === 'res' ? proy(F) : null, SG = vista === 'res' ? duelSeg(F) : [0,0,0,0];
   let h = `<div class="nav"><button data-v="res" class="${vista==='res'?'on':''}">Resultados</button><button data-v="stats" class="${vista==='stats'?'on':''}">Stats</button><button data-v="esc" class="${vista==='esc'?'on':''}">Escenarios</button></div>`;
-  if(vista === 'stats'){ $('app').innerHTML = h + statsHtml(); pintar(); return; }
+  if(vista === 'stats'){ $('app').innerHTML = h + statsHtml(); pintar(); if(ak){ const el = document.querySelector(`[data-k="${ak}"]`); if(el) el.focus(); } return; }
   if(vista === 'esc'){ $('app').innerHTML = h + escHtml(); pintar();
     document.querySelectorAll('.pbar i[data-to]').forEach(el => requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = el.dataset.to + '%'; })));
     if(ak){ const el = document.querySelector(`[data-k="${ak}"]`); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(x){} } }
@@ -663,12 +798,14 @@ document.addEventListener('change', e => {
   save(); setTimeout(render, 200);
 });
 document.addEventListener('input', e => { if(e.target.id === 'qt') qdraft = e.target.value; });
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.fl; if(!k) return; flt[k] = e.target.value; const l = $('lista'); if(l) l.innerHTML = k==='e' ? listaEquipos() : listaPartidos(); });
 window.addEventListener('beforeunload', e => { if(dirty || saving){ e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return; const d = b.dataset;
   if(d.f !== undefined){ fi = +d.f; qdraft = null; render(); return; }
   if(d.v){ vista = d.v; render(); return; }
   if(d.sj !== undefined){ sj = +d.sj; render(); return; }
+  if(d.dt){ dt = d.dt; render(); return; }
   if(d.a === 'tema'){ temaManual = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; try{ localStorage.setItem('qpr-tema', temaManual); }catch(x){} ponerTema(); return; }
   if(d.a === 'tog'){ if(!canEdit && !loaded){ alert('No hay conexión con la base de datos: por ahora no se puede editar.\n' + err); return; } canEdit = !canEdit; qopen = false; render(); return; }
   if(d.a === 'csv'){ descargarCSV(); return; }
