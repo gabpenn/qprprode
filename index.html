@@ -118,6 +118,27 @@ input.n{width:50px;padding:6px 0;text-align:center}input.t{padding:7px 8px;width
 .ago{font-size:12px;color:var(--m)}.ago.viejo{color:var(--warn)}
 .esc-f{border-top:1px solid var(--bd);border-left:3px solid var(--g);padding:9px 0 9px 10px}.esc-f.ojo{border-left-color:var(--y)}
 .esc-f div{font-size:13px;margin:4px 0}.esc-f p{margin:4px 0;padding:6px 8px;border-radius:6px;background:var(--c2);font-weight:500}.esc-f em{color:var(--warn);font-style:normal;font-weight:700}.esc-f span{font-size:11px;color:var(--m)}
+/* contrastes */
+.card h2{display:flex;align-items:center;gap:8px;margin:-12px -12px 10px;padding:10px 12px;background:var(--soft);border-radius:12px 12px 0 0}
+.card h2::before{content:'';flex:none;width:4px;height:16px;border-radius:2px;background:var(--bl)}
+.hero{position:relative;color:#fff;padding:22px 8px 18px;background:linear-gradient(112deg,#2f45c9 0,#1b2467 42%,#3a1c4a 62%,#c2334b 100%);box-shadow:0 6px 18px rgba(27,36,103,.35)}
+.hero .big{font-size:52px}.hero .vs small{display:inline-block;margin-top:4px;background:rgba(0,0,0,.28);color:#fff;border-radius:12px;padding:5px 10px}
+.hero .lg{width:62px;height:62px;border:3px solid rgba(255,255,255,.85)}
+.duel-h span{justify-self:start;color:#fff!important;background:var(--fill);border-radius:6px;padding:3px 10px}
+.duel-h span:last-child{justify-self:end;background:var(--rv)}
+.duel.g .mid b{background:var(--g);color:#fff}.duel.p .mid b{background:var(--r);color:#fff}.duel.e .mid b{background:var(--y);color:#231900}
+.duel.cap{background:rgba(233,164,0,.11);margin:0 -12px;padding-inline:12px}
+.row.hd{background:var(--c2);border-radius:6px;padding:5px 0;font-weight:700}
+.row.top:not(.s):not(.s5){background:linear-gradient(90deg,rgba(233,164,0,.22),transparent);border-radius:8px}
+.row.top:not(.s):not(.s5)>span:first-child{background:var(--y);color:#231900;font-weight:700}
+.row:not(.hd)>b{color:var(--bl)}
+.pg{border-top:0;gap:3px}
+.pc,.pc:nth-child(n+5){border:0;border-radius:8px}
+.pc.q{background:rgba(63,88,230,.13);box-shadow:inset 0 3px 0 var(--fill)}.pc.v{background:rgba(217,71,92,.13);box-shadow:inset 0 3px 0 var(--rv)}
+.partido.enjuego{box-shadow:0 0 0 2px var(--r),0 6px 18px rgba(217,48,62,.25)}
+.ev{background:var(--c2);border-radius:8px;padding:8px 12px 8px 4px}
+.tile:nth-child(-n+3){background:var(--fill);color:#dfe3ff}.tile:nth-child(-n+3) b{color:#fff}
+.plab{font-size:24px}.pbar{height:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><div class="w">
@@ -127,7 +148,7 @@ input.n{width:50px;padding:6px 0;text-align:center}input.t{padding:7px 8px;width
 <button id="fab" data-a="tog"></button>
 <script>
 const CFG = { url: 'https://rpyzpayckrmiecklsbgk.supabase.co', key: 'sb_publishable_cP7uDQa8enbWpppDEmCX6w__44h6mP-' };
-const VER = 'v8';
+const VER = 'v9';
 const J = [0,1,2,3,4,5,6,7];
 let S, ver = 0, fi = 0, vista = 'res', sj = -1, sim = {}, qopen = false, qdraft = null, canEdit = false, loaded = false, dirty = false, saving = false, estado = '', err = '', lastOk = null, tm;
 const $ = id => document.getElementById(id);
@@ -275,7 +296,7 @@ function duelSeg(F){
 function duelRow(F, i, a, b, d, seg){
   const lado = (j, cls, gan, perd) => `<div class="lado${cls}${gan ? ' gan' : ''}${perd ? ' perd' : ''}"><span class="av">${esc(String(NN(F)[j]).trim().slice(0,1).toUpperCase())}</span><span class="nom">${nm(F,j)}</span></div>`;
   const c = cap(F,i);
-  return `<div class="duel${c ? ' cap' : ''}">${lado(i,'',d===1,d===-1)}<div class="mid"><b>${a} - ${b}</b>${c ? '<small>CAPITANES' + (d ? ' · VALE 2' : '') + '</small>' : ''}${seg ? '<small class="asg">✔ ASEGURADO</small>' : ''}</div>${lado(i+4,' r',d===-1,d===1)}</div>`;
+  return `<div class="duel${c ? ' cap' : ''}${d===1 ? ' g' : d===-1 ? ' p' : d===0 ? ' e' : ''}">${lado(i,'',d===1,d===-1)}<div class="mid"><b>${a} - ${b}</b>${c ? '<small>CAPITANES' + (d ? ' · VALE 2' : '') + '</small>' : ''}${seg ? '<small class="asg">✔ ASEGURADO</small>' : ''}</div>${lado(i+4,' r',d===-1,d===1)}</div>`;
 }
 function textoDuelos(F){
   const T = ftot(F), N = NN(F), SG = duelSeg(F);
@@ -599,7 +620,7 @@ function dibujar(){
     const lv = ed ? `<label class="ck live"><input type="checkbox" data-t="lv" data-m="${i}" ${m.live?'checked':''}> EN VIVO</label>${m.live ? `<label class="ck">min <input class="n min" type="number" min="0" max="120" inputmode="numeric" data-k="min-${i}" data-t="min" data-m="${i}" value="${m.min ?? ''}"></label>` : ''}${fin}${ago(m)}` : (m.live ? ago(m) : '');
     const cells = J.map(j => { const p = m.p[j] || [null,null], x = ptsm(m.r, p);
       return `<div class="pc ${j<4?'q':'v'}">${nm(F,j)}` + (ed ? `<div>${si('p',i,j,p)}</div>` : `<b>${ok(p[0])&&ok(p[1])?p[0]+'-'+p[1]:'-'}</b>`) + (x===null?'':`<span class="bd bd${x}">${x}</span>`) + `</div>`; }).join('');
-    return `<div class="card partido">${ed ? '' : fila2}${lv ? `<div class="lvr">${lv}</div>` : ''}${ed ? `<div class="mh">${hd}</div>` : ''}<div class="pg">${cells}</div>${ed?`<div class="bar" style="margin-top:8px"><button data-a="dm" data-m="${i}">Borrar partido</button></div>`:''}</div>`;
+    return `<div class="card partido${m.live ? ' enjuego' : ''}">${ed ? '' : fila2}${lv ? `<div class="lvr">${lv}</div>` : ''}${ed ? `<div class="mh">${hd}</div>` : ''}<div class="pg">${cells}</div>${ed?`<div class="bar" style="margin-top:8px"><button data-a="dm" data-m="${i}">Borrar partido</button></div>`:''}</div>`;
   }).join('');
 
   $('app').innerHTML = h; pintar();
