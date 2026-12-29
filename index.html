@@ -156,6 +156,12 @@ select{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--t);background:
 .solapas{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--c);border-radius:10px;padding:3px;margin-bottom:8px}
 .solapas button{padding:8px 2px;font-size:12px;background:none;color:var(--m)}.solapas button.on{background:var(--fill);color:#fff}
 details summary{cursor:pointer;text-align:center;font-weight:500}details[open] summary{margin-bottom:6px}
+.plegar{display:flex;align-items:center;gap:10px;width:100%;padding:0;background:none;border:0;border-radius:8px;color:var(--t);font-weight:400;text-align:left}
+.plegar .ev{flex:1;min-width:0}.plegar:active{transform:none}
+.flecha{flex:none;width:9px;height:9px;margin:0 6px 12px 0;border:solid var(--m);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.plegar[aria-expanded=true] .flecha{transform:rotate(225deg);margin-bottom:6px}
+.partido.cerrado{padding-block:8px}.partido.cerrado .ev{margin-bottom:0}.partido.cerrado .flecha{margin-bottom:4px}
+.pg[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><div class="w">
@@ -165,7 +171,7 @@ details summary{cursor:pointer;text-align:center;font-weight:500}details[open] s
 <button id="fab" data-a="tog"></button>
 <script>
 const CFG = { url: 'https://rpyzpayckrmiecklsbgk.supabase.co', key: 'sb_publishable_cP7uDQa8enbWpppDEmCX6w__44h6mP-' };
-const VER = 'v11';
+const VER = 'v12';
 const J = [0,1,2,3,4,5,6,7];
 let S, ver = 0, fi = 0, vista = 'res', sj = -1, sim = {}, qopen = false, qdraft = null, canEdit = false, loaded = false, dirty = false, saving = false, estado = '', err = '', lastOk = null, tm;
 const $ = id => document.getElementById(id);
@@ -449,6 +455,7 @@ function jugadoresHtml(){
 }
 
 /* ---------- centro de datos ---------- */
+const abiertos = new Set();
 let et = 'pan', dt = 'res', flt = {q:'', f:'', t:'', e:''};
 const Q = [0,1,2,3], RV = [4,5,6,7];
 const sg3 = r => r[0]>r[1] ? 0 : r[0]===r[1] ? 1 : 2;
@@ -780,7 +787,9 @@ function dibujar(){
     const lv = ed ? `<label class="ck live"><input type="checkbox" data-t="lv" data-m="${i}" ${m.live?'checked':''}> EN VIVO</label>${m.live ? `<label class="ck">min <input class="n min" type="number" min="0" max="120" inputmode="numeric" data-k="min-${i}" data-t="min" data-m="${i}" value="${m.min ?? ''}"></label>` : ''}${fin}${ago(m)}` : (m.live ? ago(m) : '');
     const cells = J.map(j => { const p = m.p[j] || [null,null], x = ptsm(m.r, p);
       return `<div class="pc ${j<4?'q':'v'}">${nm(F,j)}` + (ed ? `<div>${si('p',i,j,p)}</div>` : `<b>${ok(p[0])&&ok(p[1])?p[0]+'-'+p[1]:'-'}</b>`) + (x===null?'':`<span class="bd bd${x}">${x}</span>`) + `</div>`; }).join('');
-    return `<div class="card partido${m.live ? ' enjuego' : ''}">${ed ? '' : fila2}${lv ? `<div class="lvr">${lv}</div>` : ''}${ed ? `<div class="mh">${hd}</div>` : ''}<div class="pg">${cells}</div>${ed?`<div class="bar" style="margin-top:8px"><button data-a="dm" data-m="${i}">Borrar partido</button></div>`:''}</div>`;
+    const plegable = !ed && !m.live && jugado, id = fi+'-'+i, abierto = !plegable || abiertos.has(id);
+    const cabeza = ed ? '' : plegable ? `<button class="plegar" data-mx="${id}" data-k="mx-${id}" aria-expanded="${abierto}">${fila2}<span class="flecha" aria-hidden="true"></span></button>` : fila2;
+    return `<div class="card partido${m.live ? ' enjuego' : ''}${abierto ? '' : ' cerrado'}">${cabeza}${lv ? `<div class="lvr">${lv}</div>` : ''}${ed ? `<div class="mh">${hd}</div>` : ''}<div class="pg"${abierto ? '' : ' hidden'}>${cells}</div>${ed?`<div class="bar" style="margin-top:8px"><button data-a="dm" data-m="${i}">Borrar partido</button></div>`:''}</div>`;
   }).join('');
 
   $('app').innerHTML = h; pintar();
@@ -832,6 +841,7 @@ document.addEventListener('click', e => {
   if(d.sj !== undefined){ sj = +d.sj; render(); return; }
   if(d.dt){ dt = d.dt; render(); return; }
   if(d.et){ et = d.et; render(); return; }
+  if(d.mx){ abiertos.has(d.mx) ? abiertos.delete(d.mx) : abiertos.add(d.mx); render(); return; }
   if(d.a === 'tema'){ temaManual = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; try{ localStorage.setItem('qpr-tema', temaManual); }catch(x){} ponerTema(); return; }
   if(d.a === 'tog'){ if(!canEdit && !loaded){ alert('No hay conexión con la base de datos: por ahora no se puede editar.\n' + err); return; } canEdit = !canEdit; qopen = false; render(); return; }
   if(d.a === 'csv'){ descargarCSV(); return; }
