@@ -171,7 +171,7 @@ details summary{cursor:pointer;text-align:center;font-weight:500}details[open] s
 <button id="fab" data-a="tog"></button>
 <script>
 const CFG = { url: 'https://rpyzpayckrmiecklsbgk.supabase.co', key: 'sb_publishable_cP7uDQa8enbWpppDEmCX6w__44h6mP-' };
-const VER = 'v13';
+const VER = 'v14';
 const J = [0,1,2,3,4,5,6,7];
 let S, ver = 0, fi = 0, vista = 'res', sj = -1, sim = {}, qopen = false, qdraft = null, canEdit = false, loaded = false, dirty = false, saving = false, estado = '', err = '', lastOk = null, tm;
 const $ = id => document.getElementById(id);
@@ -338,10 +338,24 @@ function duelRow(F, i, a, b, d, seg){
   return `<div class="duel${c ? ' cap' : ''}${d===1 ? ' g' : d===-1 ? ' p' : d===0 ? ' e' : ''}">${lado(i,'',d===1,d===-1)}<div class="mid"><b>${a} - ${b}</b>${c ? '<small>CAPITANES' + (d ? ' · VALE 2' : '') + '</small>' : ''}</div>${lado(i+4,' r',d===-1,d===1)}${marca(seg, NN(F)[i], NN(F)[i+4])}</div>`;
 }
 function textoDuelos(F){
-  const T = ftot(F), N = NN(F), SG = duelSeg(F);
-  const lin = [0,1,2,3].map(i => T.d[i] === null ? N[i] + ' vs ' + N[i+4] + ': sin datos' :
-    N[i] + (cap(F,i) ? ' (C)' : '') + ' ' + T.t[i] + ' - ' + T.t[i+4] + ' ' + N[i+4] + (cap(F,i+4) ? ' (C)' : '') + (T.d[i]===1 ? ' ✔' : T.d[i]===-1 ? ' ✘' : ' =') + (SG[i] ? ' (' + textoMarca(SG[i], N[i], N[i+4]) + ')' : '') + (cap(F,i) && T.d[i] ? ' (vale 2)' : ''));
-  return 'QPR ' + T.a + ' - ' + T.b + ' ' + F.rival + des(F,T) + (T.e ? ' (' + T.e + (T.e>1 ? ' empates)' : ' empate)') : '') + (F.cerrada ? ' · final' : vivo(F) ? ' · EN VIVO' : ' · en juego') + (codigoF(proy(F)) ? ' · ' + textoMarca(codigoF(proy(F)), 'QPR', F.rival) : '') + '\n\n' + lin.join('\n');
+  // los asteriscos ponen negrita en WhatsApp
+  const T = ftot(F), N = NN(F), SG = duelSeg(F), fin = terminada(F), c = codigoF(proy(F));
+  const quien = w => w===1 ? 'QPR' : F.rival;
+  const estado = !T.has ? 'Todavía sin resultados' : fin ? (T.w ? 'Final · ganó ' + quien(T.w) : 'Final · empate') : (vivo(F) ? '⏱️ En vivo' : 'En juego') + (c ? '' : T.w ? ' · va ganando ' + quien(T.w) : ' · van empatados');
+  const out = ['*QPR ' + T.a + ' - ' + T.b + ' ' + F.rival + '*', estado + (T.has && T.por==='goles' ? ' (por diferencia de gol)' : '')];
+  if(c && !fin) out.push('🔒 ' + textoMarca(c, 'QPR', F.rival));
+  out.push('');
+  orden(F).forEach(i => {
+    const d = T.d[i], esCap = F.cap[0] === i;
+    if(esCap) out.push('©️ *Capitanes* (vale 2)');
+    if(d === null) out.push('⚪ ' + N[i] + ' vs ' + N[i+4]);
+    else out.push((d===1 ? '🟢' : d===-1 ? '🔴' : '🟡') + ' ' + N[i] + '  ' + T.t[i] + ' - ' + T.t[i+4] + '  ' + N[i+4] + (SG[i] ? '  🔒' + (SG[i]===1 || SG[i]===-1 ? '' : ' ' + textoMarca(SG[i], N[i], N[i+4])) : ''));
+    if(esCap) out.push('');
+  });
+  const enVivo = F.partidos.filter(m => m.live && ok(m.r[0]) && ok(m.r[1]));
+  if(enVivo.length){ if(out[out.length-1] !== '') out.push(''); enVivo.forEach(m => out.push('⚽ ' + m.l + ' ' + m.r[0] + '-' + m.r[1] + ' ' + m.v + (m.min !== null && m.min !== undefined ? " (" + m.min + "')" : ''))); }
+  if(SG.some(Boolean)) out.push('', '🔒 = ya no se puede dar vuelta');
+  return out.join('\n').replace(/\n+$/, '');
 }
 async function copiar(b){
   const txt = textoDuelos(S.fechas[fi]);
@@ -363,6 +377,7 @@ function descargarCSV(){
 
 /* ---------- carga rápida: una línea por jugador ---------- */
 const NN = F => [...S.qpr, ...F.jug];
+const orden = F => [0,1,2,3].sort((a,b) => (F.cap[0]===b) - (F.cap[0]===a));
 const cap = (F,j) => j<4 ? F.cap[0]===j : F.cap[1]===j-4;
 const nm = (F,j) => esc(NN(F)[j]) + (cap(F,j) ? ' <span class="cb">C</span>' : '');
 const des = (F,T) => { const c = F.cap[0]; let r = ''; if(c >= 0 && T.d[c]) r += ' (' + NN(F)[c + (T.d[c]===1 ? 0 : 4)] + ' capitán vale 2)'; if(T.por==='goles') r += ' (define la diferencia de gol)'; return r; };
@@ -704,10 +719,10 @@ function escHtml(){
   const T = ftot(F), q = e => `QPR ${e.a} - ${e.b} ${esc(F.rival)}`, gana = e => e.val>0 ? 'gana QPR' : e.val<0 ? 'gana '+esc(F.rival) : 'empate';
   const cl = (o,c) => c.tx ? c.tx : (c.sg === 1 ? 'empate' : sgs(o.m,c.sg)) + ' (otro marcador)';
   const lista = e => E.O.map((o,k) => `<div class="pl"><span>${esc(o.m.l)} - ${esc(o.m.v)}</span><b>${esc(cl(o,o.cl[e.idx[k]]))}</b></div>`).join('');
-  const duelos = e => [0,1,2,3].filter(i => E.D.dec[i]).map(i => { const df = e.t[i]-e.t[i+4]; return duelRow(F, i, e.t[i], e.t[i+4], df>0 ? 1 : df<0 ? -1 : 0); }).join('');
+  const duelos = e => orden(F).filter(i => E.D.dec[i]).map(i => { const df = e.t[i]-e.t[i+4]; return duelRow(F, i, e.t[i], e.t[i+4], df>0 ? 1 : df<0 ? -1 : 0); }).join('');
   const bloque = (tit, e, nota) => `<div class="card"><h2>${tit}</h2><div style="text-align:center;font-weight:800;font-size:20px">${q(e)}</div><div class="mut" style="text-align:center;margin-bottom:8px">${gana(e)}</div>${lista(e)}<div style="margin-top:8px">${duelos(e)}</div>${nota ? `<div class="mut" style="margin-top:6px">${nota}</div>` : ''}</div>`;
   const n = E.O.length, SGe = duelSeg(F), Z = {pan:'', gan:'', ext:'', sim:''};
-  Z.pan = barra(E, F) + `<div class="card"><h2>Duelos: quién lo tiene asegurado</h2>` + [0,1,2,3].map(i => { const hay = T.n[i] || T.n[i+4]; return duelRow(F, i, hay ? T.t[i] : '·', hay ? T.t[i+4] : '·', T.d[i], SGe[i]); }).join('') +
+  Z.pan = barra(E, F) + `<div class="card"><h2>Duelos: quién lo tiene asegurado</h2>` + orden(F).map(i => { const hay = T.n[i] || T.n[i+4]; return duelRow(F, i, hay ? T.t[i] : '·', hay ? T.t[i+4] : '·', T.d[i], SGe[i]); }).join('') +
     `<div class="mut" style="margin-top:8px">${n>1?'Quedan':'Queda'} ${n} partido${n>1?'s':''} abierto${n>1?'s':''} (${E.O.filter(o => o.m.live).length} en vivo). Si un duelo no tiene cartel de color, todavía se puede dar cualquier resultado.</div></div>`;
   Z.ext += bloque('Escenario ideal', E.best, E.best.val>0 ? 'Es el mejor caso posible con los pronósticos que ya están cargados.' : 'Ni en el mejor caso alcanza para ganar con los pronósticos cargados.');
   const G = [[],[],[]]; E.grupos.forEach(g => G[g.worst.val>0 ? 0 : g.best.val>0 ? 1 : 2].push(g));
@@ -786,7 +801,7 @@ function dibujar(){
     `<div class="mut">Pts = puntos: cada duelo ganado vale 1 y ganarlo siendo capitán vale 2. G, E, P = duelos ganados, empatados y perdidos. DG = diferencia de goles (el marcador de cada duelo cuenta como goles) y desempata si hay igualdad de puntos.</div></div>`;
 
   h += `<div class="card"><h2>Duelos 1 vs 1 · ${esc(F.nombre)}</h2><div class="duel-h"><span style="color:var(--bl)">QPR</span><span style="color:var(--rv)">${esc(F.rival)}</span></div>` +
-    [0,1,2,3].map(i => { const hay = T.n[i] || T.n[i+4]; return duelRow(F, i, hay ? T.t[i] : '·', hay ? T.t[i+4] : '·', T.d[i], SG[i]); }).join('') +
+    orden(F).map(i => { const hay = T.n[i] || T.n[i+4]; return duelRow(F, i, hay ? T.t[i] : '·', hay ? T.t[i+4] : '·', T.d[i], SG[i]); }).join('') +
     `<div class="mut" style="margin-top:6px;text-align:center">Cada marcador son los goles de la fecha: lo que sumó cada uno en el prode. Ganar un duelo vale 1 punto, y 2 si es el de capitanes. Si empatan en puntos, define la diferencia de gol.</div><div class="bar" style="margin-top:10px;justify-content:center"><button data-a="cp">Copiar resultado</button></div></div>`;
 
   if(!F.partidos.length) h += `<div class="card mut">Todavía no hay partidos en esta fecha.</div>`;
