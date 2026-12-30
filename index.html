@@ -171,7 +171,7 @@ details summary{cursor:pointer;text-align:center;font-weight:500}details[open] s
 <button id="fab" data-a="tog"></button>
 <script>
 const CFG = { url: 'https://rpyzpayckrmiecklsbgk.supabase.co', key: 'sb_publishable_cP7uDQa8enbWpppDEmCX6w__44h6mP-' };
-const VER = 'v12';
+const VER = 'v13';
 const J = [0,1,2,3,4,5,6,7];
 let S, ver = 0, fi = 0, vista = 'res', sj = -1, sim = {}, qopen = false, qdraft = null, canEdit = false, loaded = false, dirty = false, saving = false, estado = '', err = '', lastOk = null, tm;
 const $ = id => document.getElementById(id);
@@ -732,6 +732,19 @@ function escHtml(){
   return h0 + proyBanner(F, proy(F)) + `<div class="solapas">${sol.map(([k,t]) => `<button data-et="${k}" class="${et===k?'on':''}">${t}</button>`).join('')}</div>` + (Z[et] || '<div class="card mut">Con lo que queda abierto no hay ninguna combinación que mostrar acá.</div>');
 }
 
+// al entrar o salir de admin, la pantalla se queda en el partido que se estaba mirando
+function renderEnSuLugar(){
+  const enPantalla = [...document.querySelectorAll('[data-partido]')].find(c => { const r = c.getBoundingClientRect(); return r.bottom > 90 && r.top < innerHeight - 90; });
+  let n = enPantalla ? +enPantalla.dataset.partido : -1, top = enPantalla ? enPantalla.getBoundingClientRect().top : 0;
+  const y = scrollY;
+  render();
+  // si no había ningún partido a la vista, al entrar va al que está en vivo o al primero sin resultado
+  if(n < 0 && canEdit && vista === 'res'){
+    const P = S.fechas[fi].partidos; n = P.findIndex(m => m.live); if(n < 0) n = P.findIndex(m => !(ok(m.r[0]) && ok(m.r[1]))); top = 70;
+  }
+  const c = n < 0 ? null : document.querySelector(`[data-partido="${n}"]`);
+  if(c) scrollBy({top: c.getBoundingClientRect().top - top, behavior: 'instant'}); else scrollTo({top: y, behavior: 'instant'});
+}
 let visto = '';
 function render(){
   const sc = [...document.querySelectorAll('.tabs')].map(e => e.scrollLeft);
@@ -787,9 +800,9 @@ function dibujar(){
     const lv = ed ? `<label class="ck live"><input type="checkbox" data-t="lv" data-m="${i}" ${m.live?'checked':''}> EN VIVO</label>${m.live ? `<label class="ck">min <input class="n min" type="number" min="0" max="120" inputmode="numeric" data-k="min-${i}" data-t="min" data-m="${i}" value="${m.min ?? ''}"></label>` : ''}${fin}${ago(m)}` : (m.live ? ago(m) : '');
     const cells = J.map(j => { const p = m.p[j] || [null,null], x = ptsm(m.r, p);
       return `<div class="pc ${j<4?'q':'v'}">${nm(F,j)}` + (ed ? `<div>${si('p',i,j,p)}</div>` : `<b>${ok(p[0])&&ok(p[1])?p[0]+'-'+p[1]:'-'}</b>`) + (x===null?'':`<span class="bd bd${x}">${x}</span>`) + `</div>`; }).join('');
-    const plegable = !ed && !m.live && jugado, id = fi+'-'+i, abierto = !plegable || abiertos.has(id);
+    const plegable = !ed && !m.live, id = fi+'-'+i, abierto = !plegable || abiertos.has(id);
     const cabeza = ed ? '' : plegable ? `<button class="plegar" data-mx="${id}" data-k="mx-${id}" aria-expanded="${abierto}">${fila2}<span class="flecha" aria-hidden="true"></span></button>` : fila2;
-    return `<div class="card partido${m.live ? ' enjuego' : ''}${abierto ? '' : ' cerrado'}">${cabeza}${lv ? `<div class="lvr">${lv}</div>` : ''}${ed ? `<div class="mh">${hd}</div>` : ''}<div class="pg"${abierto ? '' : ' hidden'}>${cells}</div>${ed?`<div class="bar" style="margin-top:8px"><button data-a="dm" data-m="${i}">Borrar partido</button></div>`:''}</div>`;
+    return `<div data-partido="${i}" class="card partido${m.live ? ' enjuego' : ''}${abierto ? '' : ' cerrado'}">${cabeza}${lv ? `<div class="lvr">${lv}</div>` : ''}${ed ? `<div class="mh">${hd}</div>` : ''}<div class="pg"${abierto ? '' : ' hidden'}>${cells}</div>${ed?`<div class="bar" style="margin-top:8px"><button data-a="dm" data-m="${i}">Borrar partido</button></div>`:''}</div>`;
   }).join('');
 
   $('app').innerHTML = h; pintar();
@@ -843,7 +856,7 @@ document.addEventListener('click', e => {
   if(d.et){ et = d.et; render(); return; }
   if(d.mx){ abiertos.has(d.mx) ? abiertos.delete(d.mx) : abiertos.add(d.mx); render(); return; }
   if(d.a === 'tema'){ temaManual = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; try{ localStorage.setItem('qpr-tema', temaManual); }catch(x){} ponerTema(); return; }
-  if(d.a === 'tog'){ if(!canEdit && !loaded){ alert('No hay conexión con la base de datos: por ahora no se puede editar.\n' + err); return; } canEdit = !canEdit; qopen = false; render(); return; }
+  if(d.a === 'tog'){ if(!canEdit && !loaded){ alert('No hay conexión con la base de datos: por ahora no se puede editar.\n' + err); return; } canEdit = !canEdit; qopen = false; renderEnSuLugar(); return; }
   if(d.a === 'csv'){ descargarCSV(); return; }
   if(d.a === 'cp'){ copiar(b); return; }
   if(d.a === 'simc'){ Object.keys(sim).forEach(k => { if(k.startsWith(fi+'-')) delete sim[k]; }); render(); return; }
